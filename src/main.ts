@@ -210,7 +210,7 @@ async function start() {
     overlay = true,
     cross = true
   // Keep the original voxel anchors even if a coarser level merges several labels.
-  const pointOffset = () => point.reduce((sum, x, i) => sum + x * strides[i], 0)
+  const offsetOf = (voxel: number[]) => voxel.reduce((sum, x, i) => sum + x * strides[i], 0)
   const idAt = (offset: number) => current.lut[labels[offset]]
   const anchors = new Set<number>()
   let linked = false,
@@ -226,15 +226,18 @@ async function start() {
   const queryText = () => search.value.trim().toLowerCase().replace(/^#/, '')
   function centerPoint(r: Entry, target?: Region) {
     // Prefer the side explicitly searched for, then the current side.
-    const currentId = levels[key].lut[labels[pointOffset()]]
+    const currentId = levels[key].lut[labels[offsetOf(point)]]
     const member = r.members.find((m) => m.id === currentId)
     return (target?.point ?? member?.point ?? r.members.find((m) => m.point)!.point!).slice()
   }
   function chooseRegion(r: Entry) {
     if (multi && activeIds.has(r.id)) return removeRegion(r.id)
-    point = centerPoint(r, matchEntry(r, queryText()).target)
-    if (!multi) anchors.clear()
-    if (multi || solo) anchors.add(pointOffset())
+    const target = centerPoint(r, matchEntry(r, queryText()).target)
+    if (!multi) {
+      point = target
+      anchors.clear()
+    }
+    if (multi || solo) anchors.add(offsetOf(target))
     overlay = true
     alpha = alpha || 0.62
     refresh(true)
@@ -244,10 +247,13 @@ async function start() {
   try {
     model = surface(canvas3, mesh, labels, dims, (index) => {
       if (solo) return
-      point = strides.map((s, i) => Math.floor(index / s) % dims[i])
-      if (multi && idAt(index)) {
-        if (activeIds.has(idAt(index))) return removeRegion(idAt(index))
+      if (multi) {
+        const id = idAt(index)
+        if (!id) return
+        if (activeIds.has(id)) return removeRegion(id)
         anchors.add(index)
+      } else {
+        point = strides.map((s, i) => Math.floor(index / s) % dims[i])
       }
       refresh(true)
     })
@@ -500,7 +506,7 @@ async function start() {
     chosen.scrollTop = chosen.scrollHeight
   }
   function refresh(reveal = false) {
-    const ids = multi || solo ? [...anchors].map(idAt) : [idAt(pointOffset())]
+    const ids = multi || solo ? [...anchors].map(idAt) : [idAt(offsetOf(point))]
     activeIds = new Set(ids.filter(Boolean))
     const regions = [...activeIds].map((id) => current.entries.get(id)!)
     const id = ids.at(-1) ?? 0
@@ -563,14 +569,11 @@ async function start() {
   $('#multi').onclick = () => {
     multi = !multi
     if (multi) {
-      if (!solo && region) anchors.add(pointOffset())
+      if (!solo && region) anchors.add(offsetOf(point))
     } else {
       const last = [...anchors].at(-1)
       anchors.clear()
-      if (last !== undefined) {
-        if (solo) anchors.add(last)
-        else point = strides.map((s, i) => Math.floor(last / s) % dims[i])
-      }
+      if (solo && last !== undefined) anchors.add(last)
     }
     refresh(true)
   }
@@ -583,7 +586,7 @@ async function start() {
     solo = !solo
     if (!multi) {
       anchors.clear()
-      if (solo) anchors.add(pointOffset())
+      if (solo) anchors.add(offsetOf(point))
     }
     overlay = true
     alpha = alpha || 0.62

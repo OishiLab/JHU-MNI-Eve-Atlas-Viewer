@@ -89,9 +89,9 @@ const strings = {
     '拖动三维表面可旋转，滚动可缩放。点击平滑表面后，选中所点击三角形最近顶点对应的区域。',
   ],
   multiple: [
-    'Multi-select keeps the current region. Choose more regions from the list, even across searches. Select a checked row again to remove it. Click a selected name to center it.',
-    '「複数選択」をオンにすると、現在の領域を保持したまま、検索を変えても一覧から領域を追加できます。チェック済みの行を押すと選択から外れます。選択した領域名を押すと、その位置に移動します。',
-    '开启“多选”会保留当前区域。可在不同搜索结果中继续选择区域。再次点击已勾选的行即可取消选择。点击已选区域名称可将其居中。',
+    'Multi-select keeps the current region. Add or remove regions from the list or the 3D brain without moving the slices. To jump to a region, click its name above the list or use Center.',
+    '「複数選択」では、現在の領域を残したまま、一覧や3D表示から領域を追加・解除できます。断面の位置は変わりません。移動するには、一覧の上にある選択済みの領域名か「中心に移動」を押してください。',
+    '开启“多选”会保留当前区域。在列表或三维视图中添加或取消选择区域时，切片位置保持不变。点击列表上方已选区域的名称或“居中”即可跳转。',
   ],
   pinning: [
     'Isolate keeps only the selected regions in color as you move through slices or rotate the 3D view. Their relative positions and sizes are preserved. Exit isolate to show all regions again.',

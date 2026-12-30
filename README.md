@@ -38,7 +38,7 @@ The region definitions correspond to OpenMAP-T1 V4 and later.
 - Search by code, region name or ID. The list includes all defined labels, with absent regions disabled. Center moves to an interior voxel, which may differ from the centroid.
 - Rotate the 3D surface by dragging. Scroll to zoom. Picking uses the nearest vertex of the hit triangle and its associated parenchyma voxel. This smoothed mesh is illustrative. Refer to the slices for voxel boundaries.
 - Merge L/R combines corresponding regions into a single list entry with a shared color in slices and 3D. You can search by either original label ID, code or name. A dash indicates that side is missing in the template. Unpaired structures remain unchanged. Switching back restores the original voxel selections.
-- Multi-select starts with the current region. Pick additional rows across searches or click the 3D brain before isolation. Click a checked row or the × beside a selected name to remove it. Click a selected name to jump to it.
+- Multi-select starts with the current region. Adding or removing regions keeps all three slices and the crosshairs in place. Pick additional rows across searches or click the 3D brain before isolation. Click a checked row or the × beside a selected name to remove it. Click a selected name to jump to it.
 - Isolate keeps only the selected labels in color while you navigate. It extracts a separate contour per label, including deep structures and CSF. All contours share a single scale and coordinate frame. Switching levels remaps the original selected voxels, so overlapping selections at a coarser level can be separated again.
 - Keyboard shortcuts are listed in Guide. Intended for research and education.
 
