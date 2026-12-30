@@ -1,6 +1,6 @@
 import './style.css'
 import { displayLevel, labelIds, matchEntry, type Level, type Entry } from './hemispheres'
-import { language, localize, t, type Language, type Key } from './language'
+import { language, localize, remember, t, type Language, type Key } from './language'
 import { regionName } from './regions'
 import { NVImage } from '@niivue/niivue'
 import {
@@ -44,6 +44,7 @@ localize(language)
 let renderLanguage: (() => void) | undefined
 languagePicker.onchange = () => {
   localize(languagePicker.value as Language)
+  remember(languagePicker.value as Language)
   tiles.forEach(updateTileLabel)
   renderLanguage?.()
 }

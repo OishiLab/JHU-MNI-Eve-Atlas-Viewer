@@ -32,7 +32,7 @@ The input must be on the Eve 181 × 217 × 181, 1 mm RAS grid. Generation valida
 
 The region definitions correspond to OpenMAP-T1 V4 and later.
 
-- Choose English, 日本語 or 中文 (Simplified Chinese) in the header. The viewer starts in the browser language when supported and remembers your choice locally. Search region names in any of the three languages. Hover over a result for its original English name, code and label ID.
+- Choose English, 日本語 or 中文 (Simplified Chinese) in the header. The viewer opens in English and remembers your choice locally. Search region names in any of the three languages. Hover over a result for its original English name, code and label ID.
 - Axial and coronal views use radiological orientation. The subject’s left (L) appears on screen right, and the subject’s right (R) appears on screen left. Sagittal views show anterior (A) on screen left. The underlying RAS coordinates are unchanged.
 - Click or drag on a slice to change position, scroll to step through slices, or expand a tile. On small screens and touch devices, drag the slider under each slice or tap − / + for one-slice steps. Coordinates are derived from the template affine.
 - Switch type and level without moving the crosshairs. Type 1 distinguishes cortical gray and white matter. Type 2 combines them. Level 5 is the most detailed.

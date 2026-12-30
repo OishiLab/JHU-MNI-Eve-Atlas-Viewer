@@ -128,13 +128,20 @@ const strings = {
 } as const
 export type Key = keyof typeof strings
 const langs: Language[] = ['en', 'ja', 'zh']
-const storageKey = 'eve-language'
+// Holds only a language picked from the menu. The former 'eve-language' key also
+// stored automatic browser matches, so it is no longer read.
+const storageKey = 'eve-language-choice'
 export function preferred(): Language {
-  let pref = navigator.language.split('-')[0]
+  let pref: string | null = null
   try {
-    pref = localStorage.getItem(storageKey) || pref
+    pref = localStorage.getItem(storageKey)
   } catch {}
   return langs.find((l) => l === pref) ?? 'en'
+}
+export function remember(lang: Language) {
+  try {
+    localStorage.setItem(storageKey, lang)
+  } catch {}
 }
 export let language = preferred()
 export function t(key: Key) {
@@ -153,7 +160,4 @@ export function localize(lang: Language) {
   })
   document.querySelectorAll('#types button').forEach((b, i) => (b.textContent = t('type') + ' ' + (i + 1)))
   document.querySelector<HTMLInputElement>('#query')!.placeholder = t('search')
-  try {
-    localStorage.setItem(storageKey, lang)
-  } catch {}
 }

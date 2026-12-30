@@ -26,6 +26,11 @@ try {
     if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + '/' + name + '.png' })
   }
   await snap('preview')
+  // English is the default, whatever the browser language.
+  const japanese = await browser.newPage({ locale: 'ja-JP' })
+  await japanese.goto(page.url())
+  assert.equal(await japanese.locator('#language').inputValue(), 'en')
+  await japanese.close()
   assert.equal(await page.locator('.slice-controls:visible').count(), 0)
   assert.equal(await page.locator('.fallback').count(), 0)
   assert.equal(await page.locator('.row').count(), 280)
