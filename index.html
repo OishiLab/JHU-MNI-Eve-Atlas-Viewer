@@ -72,7 +72,6 @@
           <div class="hint">
             <i data-icon="mouse"></i><span data-text="hint">Scroll to slice <b>·</b> Drag 3D to rotate</span>
           </div>
-          <button id="bilateral" aria-pressed="false"><span data-text="bilateral"></span></button>
         </div>
       </section>
       <aside>
@@ -92,12 +91,15 @@
           </div>
         </div>
         <section class="browser">
-          <h2>
-            <span data-text="regions">Regions</span> <span id="count"></span
-            ><button id="multi" aria-pressed="false">
+          <h2><span data-text="regions">Regions</span> <span id="count"></span></h2>
+          <div class="actions region-options">
+            <button id="multi" aria-pressed="false">
               <i data-icon="checks"></i><span data-text="multi"></span>
             </button>
-          </h2>
+            <button id="bilateral" aria-pressed="false">
+              <i data-icon="fold"></i><span data-text="bilateral"></span>
+            </button>
+          </div>
           <div class="search">
             <i data-icon="search"></i
             ><input

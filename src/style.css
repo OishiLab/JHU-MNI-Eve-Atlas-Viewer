@@ -494,7 +494,7 @@ h2 {
   gap: 9px;
 }
 .browser h2 {
-  margin: 20px 20px 14px;
+  margin: 16px 20px 10px;
 }
 #count {
   font-size: 12px;
@@ -921,25 +921,28 @@ dialog p {
   }
 }
 
-#clear,
-#multi {
+#clear {
   margin-left: auto;
   color: var(--blue);
   font-size: 12px;
   letter-spacing: 0;
   white-space: nowrap;
 }
-#multi {
+.actions.region-options {
+  margin: 0 19px 10px;
+}
+.region-options button {
+  color: var(--blue);
+  font-size: 12px;
   gap: 5px;
-  border: 1px solid var(--line);
-  padding: 5px 8px;
-  border-radius: 7px;
+  white-space: nowrap;
 }
-#multi svg {
-  width: 15px;
-  height: 15px;
+@media (max-width: 650px), (any-pointer: coarse) {
+  .region-options button {
+    height: 42px;
+  }
 }
-#multi[aria-pressed='true'] {
+.region-options button[aria-pressed='true'] {
   background: var(--blue);
   border-color: var(--blue);
   color: white;
@@ -1045,51 +1048,9 @@ footer small {
   }
 }
 
-#bilateral {
-  color: #dce6f7;
-  font-size: 12px;
-  white-space: nowrap;
-  min-height: 32px;
-}
-#bilateral:hover {
-  color: white;
-}
-#bilateral::after {
-  content: '';
-  width: 30px;
-  height: 17px;
-  border-radius: 12px;
-  background: radial-gradient(circle at 8.5px, white 5.8px, transparent 6.5px) #56657c;
-}
-#bilateral[aria-pressed='true']::after {
-  background: radial-gradient(circle at 21.5px, white 5.8px, transparent 6.5px) #3779ff;
-}
-@media (min-width: 921px) and (max-width: 1080px), (max-width: 720px) {
-  .status .hint {
-    display: none;
-  }
-}
-@media (max-width: 430px) {
-  .status,
-  #bilateral,
-  #xyz {
-    font-size: 11px;
-  }
-  .status > div {
-    gap: 5px;
-  }
-  .status svg {
-    display: none;
-  }
-}
-@media (max-width: 360px) {
+@media (max-width: 650px), (min-width: 921px) and (max-width: 1020px) {
   .status {
-    padding: 0 6px;
-    gap: 4px;
-  }
-  .status,
-  #xyz {
-    font-size: 10px;
+    justify-content: center;
   }
 }
 

@@ -262,12 +262,33 @@ try {
     for (const width of [1280, 1024, 921, 930, 768, 651, 320, 356, 360, 386, 390]) {
       await page.setViewportSize({ width, height: 844 })
       const ok = await page.evaluate(() =>
-        ['body', '.bar', '#toolbar', '#types button', '.status', 'footer'].every((s) => {
+        [
+          'body',
+          '.bar',
+          '#toolbar',
+          '#types button',
+          '.status',
+          'footer',
+          '.region-options',
+          '#multi',
+          '#bilateral',
+        ].every((s) => {
           const el = document.querySelector(s)
           return el.scrollWidth <= el.clientWidth + 1
         }),
       )
       assert.ok(ok, 'viewport overflow at ' + lang + width)
+      const adjacent = await page.evaluate(() => {
+        const left = document.querySelector('.browser #multi').getBoundingClientRect()
+        const right = document.querySelector('.browser #bilateral').getBoundingClientRect()
+        return (
+          left.height > 0 &&
+          left.top === right.top &&
+          left.right <= right.left &&
+          right.left - left.right < 16
+        )
+      })
+      assert.ok(adjacent, 'region buttons are side by side at ' + lang + width)
     }
   }
   assert.deepEqual(errors, [])
