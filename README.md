@@ -1,5 +1,9 @@
 # JHU-MNI Eve Atlas Viewer
 
+[Open the Atlas Viewer](https://oishilab.github.io/JHU-MNI-Eve-Atlas-Viewer/)
+
+English is the official version. GPT translated the Japanese and Chinese versions.
+
 A static explorer for the JHU_MNI_T1 template segmented with OpenMAP-T1. Runs entirely in the browser. A local HTTP server serves the static files. No server-side processing, tracking, or upload API is needed.
 
 ## Run locally
@@ -48,5 +52,5 @@ Run `node scripts/check.mjs` with Google Chrome installed and the dev server run
 
 ## References
 
-- [OpenMAP-T1](https://github.com/OishiLab/OpenMAP-T1/tree/develop) · [OpenMAP-T1 article and citation information](https://doi.org/10.1002/hbm.70063)
+- [OpenMAP-T1](https://github.com/OishiLab/OpenMAP-T1) · [OpenMAP-T1 article and citation information](https://doi.org/10.1002/hbm.70063)
 - [NiiVue](https://github.com/niivue/niivue) · [Three.js](https://threejs.org/)

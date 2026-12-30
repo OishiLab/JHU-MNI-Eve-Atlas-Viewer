@@ -239,10 +239,25 @@ try {
   await page.click('#reset')
   for (const lang of ['en', 'zh', 'ja']) {
     await page.selectOption('#language', lang)
+    assert.equal(await page.locator('h1').textContent(), 'JHU-MNI Eve Atlas Viewer')
+    assert.equal(await page.title(), 'JHU-MNI Eve Atlas Viewer · OpenMAP-T1')
+    const note = await page.locator('#translation-note').innerText()
+    assert.ok(
+      note.includes('GPT') &&
+        note.includes({ en: 'official', ja: '正式版は英語', zh: '英文版为正式版本' }[lang]),
+    )
+    assert.equal(
+      await page.locator('nav a[aria-label="GitHub"]').getAttribute('href'),
+      'https://github.com/OishiLab/OpenMAP-T1',
+    )
+    assert.equal(
+      await page.locator('#guide a').first().getAttribute('href'),
+      'https://github.com/OishiLab/OpenMAP-T1',
+    )
     for (const width of [1280, 1024, 921, 930, 768, 651, 320, 356, 360, 386, 390]) {
       await page.setViewportSize({ width, height: 844 })
       const ok = await page.evaluate(() =>
-        ['body', '.bar', '#toolbar', '#types button', '.status'].every((s) => {
+        ['body', '.bar', '#toolbar', '#types button', '.status', 'footer'].every((s) => {
           const el = document.querySelector(s)
           return el.scrollWidth <= el.clientWidth + 1
         }),
@@ -252,6 +267,8 @@ try {
   }
   assert.deepEqual(errors, [])
   await snap('mobile')
+  await page.locator('footer').scrollIntoViewIfNeeded()
+  await snap('footnote')
   await page.reload()
   await page.waitForSelector('.row')
   assert.equal(await page.locator('#language').inputValue(), 'ja')

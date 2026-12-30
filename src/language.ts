@@ -1,6 +1,10 @@
 export type Language = 'en' | 'ja' | 'zh'
 const strings = {
-  viewer: ['Atlas Viewer', 'アトラスビューア', '图谱浏览器'],
+  translation: [
+    'English is the official version. GPT translated the Japanese and Chinese versions.',
+    '正式版は英語です。日本語版と中国語版はGPTによる翻訳です。',
+    '英文版为正式版本。日文版和中文版由 GPT 翻译。',
+  ],
   language: ['Language', '言語', '语言'],
   guide: ['Guide', '使い方', '指南'],
   paper: ['Paper', '論文', '论文'],
@@ -136,7 +140,6 @@ export function t(key: Key) {
 export function localize(lang: Language) {
   language = lang
   document.documentElement.lang = lang === 'zh' ? 'zh-Hans' : lang
-  document.title = 'JHU-MNI Eve ' + t('viewer') + ' · OpenMAP-T1'
   document
     .querySelectorAll<HTMLElement>('[data-text]')
     .forEach((el) => (el.textContent = t(el.dataset.text as Key)))
