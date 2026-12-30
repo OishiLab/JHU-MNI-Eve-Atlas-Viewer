@@ -70,6 +70,42 @@ try {
     }
   }
   await page.click('#reset')
+  // Hovering a label reports its color, ID and position without moving the crosshairs.
+  const crosshair = await page.locator('#xyz').textContent()
+  const slice = await page.locator('canvas[aria-label="Axial"]').boundingBox()
+  const unit = Math.min((slice.width - 26) / 181, (slice.height - 14) / 217)
+  const middle = [slice.x + slice.width / 2, slice.y + slice.height / 2]
+  const spot = [middle[0] - 32 * unit, middle[1] - 2 * unit]
+  await page.mouse.move(...spot)
+  const hovered = await page.locator('#hover').innerText()
+  const hoveredAt = await page.locator('#xyz').innerText()
+  assert.match(hovered, /^Label \d+$/)
+  assert.ok(hoveredAt.startsWith('X 32 '))
+  assert.equal(await page.locator('#current').innerText(), 'Left thalamus')
+  await snap('hover')
+  // Clicking the same spot selects the region the readout named.
+  await page.mouse.down()
+  await page.mouse.up()
+  assert.ok((await page.locator('#properties').innerText()).endsWith(hovered))
+  assert.equal(await page.locator('#xyz').innerText(), hoveredAt)
+  await page.click('#reset')
+  await page.mouse.move(slice.x + 40, slice.y + 60)
+  assert.ok(await page.locator('#hover').isHidden(), 'background has no label')
+  assert.equal(await page.locator('#xyz').textContent(), crosshair)
+  const surfaceBox = await page.locator('canvas').last().boundingBox()
+  const center = [surfaceBox.x + surfaceBox.width / 2, surfaceBox.y + surfaceBox.height / 2]
+  for (const isolated of [false, true]) {
+    // The isolated thalamus is centered in the 3D view.
+    if (isolated) await page.click('#isolate')
+    await page.mouse.move(...center)
+    await page.locator('#hover').waitFor()
+    if (isolated) assert.equal(await page.locator('#hover').innerText(), 'Label 83')
+    await snap(isolated ? 'hover-isolated' : 'hover-surface')
+    await page.mouse.move(0, 0)
+    assert.ok(await page.locator('#hover').isHidden())
+    assert.equal(await page.locator('#xyz').textContent(), crosshair)
+  }
+  await page.click('#reset')
   await page.click('#help')
   await page.keyboard.press('Escape')
   await page.fill('#query', 'hippo')
@@ -179,11 +215,14 @@ try {
     await page.fill('#query', query)
     await page.press('#query', 'Enter')
   }
-  const sliceState = () =>
-    page.evaluate(() => [
+  const sliceState = async () => {
+    // Move off the views, where hovering reports the pointed label instead of the crosshairs.
+    await page.mouse.move(0, 0)
+    return page.evaluate(() => [
       document.querySelector('#xyz').textContent,
       ...Array.from(document.querySelectorAll('.slice-controls input'), (input) => input.value),
     ])
+  }
   const origin = await sliceState()
   await page.click('#multi')
   for (const count of [2, 1, 2]) {

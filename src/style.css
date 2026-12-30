@@ -412,6 +412,16 @@ footer svg,
   font-style: normal;
   color: #94b4ff;
 }
+#hover {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 4px;
+  padding-left: 12px;
+  border-left: 1px solid #33415a;
+  color: #eef4ff;
+  white-space: nowrap;
+}
 #selection {
   padding: 22px 22px 20px;
   border-bottom: 1px solid var(--line);

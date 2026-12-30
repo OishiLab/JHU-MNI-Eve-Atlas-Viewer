@@ -61,19 +61,35 @@ export function surface(
   const ray = new T.Raycaster()
   let start = [0, 0]
   canvas.addEventListener('pointerdown', (e) => (start = [e.clientX, e.clientY]))
-  canvas.addEventListener('click', (e) => {
-    if (!brain.visible || Math.hypot(start[0] - e.clientX, start[1] - e.clientY) > 4) return
+  // The voxel under a screen position, on the exterior or on an isolated mesh.
+  function hit(clientX: number, clientY: number): { index: number; region?: Region } | undefined {
     const r = canvas.getBoundingClientRect()
     ray.setFromCamera(
-      new T.Vector2((2 * (e.clientX - r.left)) / r.width - 1, 1 - (2 * (e.clientY - r.top)) / r.height),
+      new T.Vector2((2 * (clientX - r.left)) / r.width - 1, 1 - (2 * (clientY - r.top)) / r.height),
       camera,
     )
-    const hit = ray.intersectObject(brain)[0]
-    if (!hit?.face) return
-    const { a, b, c } = hit.face
+    // Ray casting ignores visibility, so choose what is on screen.
+    const found = ray.intersectObjects(brain.visible ? [brain] : group.children)[0]
+    if (!found?.face) return
+    if (!brain.visible) {
+      const [region, part] = [...parts].find(([, part]) => part === found.object)!
+      // Isolated meshes are in voxel coordinates. Step half a voxel inside the surface.
+      const [x, y, z] = part
+        .worldToLocal(found.point.clone())
+        .addScaledVector(ray.ray.direction, 0.5)
+        .toArray()
+        .map(Math.round)
+      return { index: x + dims[0] * (y + dims[1] * z), region }
+    }
+    const { a, b, c } = found.face
     const dist = (i: number) =>
-      new T.Vector3().fromBufferAttribute(geometry.attributes.position, i).distanceToSquared(hit.point)
-    select(voxels[[a, b, c].sort((i, j) => dist(i) - dist(j))[0]])
+      new T.Vector3().fromBufferAttribute(geometry.attributes.position, i).distanceToSquared(found.point)
+    return { index: voxels[[a, b, c].sort((i, j) => dist(i) - dist(j))[0]] }
+  }
+  canvas.addEventListener('click', (e) => {
+    if (!brain.visible || Math.hypot(start[0] - e.clientX, start[1] - e.clientY) > 4) return
+    const found = hit(e.clientX, e.clientY)
+    if (found) select(found.index)
   })
   // The exterior cannot represent deep labels or CSF. Contour the selected
   // mask on its native grid in an isolated coordinate frame, only on demand.
@@ -171,6 +187,7 @@ export function surface(
   }
   resize()
   return {
+    hit,
     update,
     reset() {
       controls.reset()
