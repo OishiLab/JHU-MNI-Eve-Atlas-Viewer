@@ -128,8 +128,8 @@ async function fetchData(file: string) {
   return res
 }
 const planes: { name: Key; dot: string; axes: number[]; orient: string }[] = [
-  { name: 'axial', dot: '#669cff', axes: [0, 1, 2], orient: 'APLR' },
-  { name: 'coronal', dot: '#51d9b3', axes: [0, 2, 1], orient: 'SILR' },
+  { name: 'axial', dot: '#669cff', axes: [0, 1, 2], orient: 'APRL' },
+  { name: 'coronal', dot: '#51d9b3', axes: [0, 2, 1], orient: 'SIRL' },
   { name: 'sagittal', dot: '#f8b46e', axes: [1, 2, 0], orient: 'SIAP' },
   { name: 'surface', dot: '#b393ff', axes: [], orient: '' },
 ]
@@ -329,7 +329,7 @@ async function start() {
     filter()
     refresh(true)
   }
-  const renders = planes.slice(0, 3).map(({ axes: [u, v, w] }, i) => {
+  const renders = planes.slice(0, 3).map(({ axes: [u, v, w], orient }, i) => {
     const tile = tiles[i],
       canvas = tile.querySelector('canvas')!
     const bar = document.createElement('div')
@@ -359,7 +359,9 @@ async function start() {
       height = (raster.height = dims[v])
     const rc = raster.getContext('2d')!
     const frame = rc.createImageData(width, height)
-    const flip = u === 1
+    // The source grid is RAS. When the left edge names the positive axis,
+    // walk backwards for both rendering and picking (R on the left, or A in sagittal).
+    const flip = orient[2] === 'RAS'[u]
     let scale = 1,
       ox = 0,
       oy = 0

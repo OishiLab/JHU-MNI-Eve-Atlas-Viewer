@@ -31,6 +31,45 @@ try {
   assert.equal(await page.locator('.row').count(), 280)
   assert.equal(await page.locator('.row:disabled').count(), 2)
   assert.equal(await page.locator('#current').innerText(), 'Left thalamus')
+  assert.deepEqual(await page.locator('.orient.left').allTextContents(), ['R', 'R', 'A'])
+  assert.deepEqual(await page.locator('.orient.right').allTextContents(), ['L', 'L', 'P'])
+  // Verify the actual rendered mask and picking against known Eve coordinates.
+  for (const [id, side, mmX] of [
+    [75, 'Left', -30],
+    [76, 'Right', 32],
+  ]) {
+    await page.fill('#query', String(id))
+    await page.press('#query', 'Enter')
+    await page.click('#isolate')
+    const name = side + ' hippocampus'
+    assert.equal(await page.locator('#current').innerText(), name)
+    assert.ok((await page.locator('#xyz').innerText()).startsWith('X ' + mmX + ' '))
+    for (const view of ['Axial', 'Coronal']) {
+      const panel = page.locator('canvas[aria-label="' + view + '"]')
+      const counts = await panel.evaluate((c) => {
+        const pixels = c.getContext('2d').getImageData(0, 0, c.width, c.height).data
+        const halves = [0, 0]
+        for (let p = 0; p < pixels.length; p += 4) {
+          const rgb = pixels.subarray(p, p + 3)
+          if (Math.max(...rgb) - Math.min(...rgb) > 40) halves[Number((p / 4) % c.width >= c.width / 2)]++
+        }
+        return halves
+      })
+      const half = side === 'Left' ? 1 : 0
+      assert.ok(counts[half] > 10 && counts[1 - half] === 0, view + ' ' + name + ' pixels ' + counts)
+    }
+    await page.click('#isolate')
+    for (const view of ['Axial', 'Coronal']) {
+      const panel = page.locator('canvas[aria-label="' + view + '"]')
+      const rect = await panel.boundingBox()
+      const scale = Math.min((rect.width - 26) / 181, (rect.height - 14) / (view === 'Axial' ? 217 : 181))
+      const mmY = view === 'Axial' ? (side === 'Left' ? 1 : 2) : side === 'Left' ? -39 : -38
+      await page.mouse.click(rect.x + rect.width / 2 - mmX * scale, rect.y + rect.height / 2 - mmY * scale)
+      assert.equal(await page.locator('#current').innerText(), name)
+      assert.ok((await page.locator('#xyz').innerText()).startsWith('X ' + mmX + ' '))
+    }
+  }
+  await page.click('#reset')
   await page.click('#help')
   await page.keyboard.press('Escape')
   await page.fill('#query', 'hippo')

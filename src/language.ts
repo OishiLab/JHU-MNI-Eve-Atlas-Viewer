@@ -79,9 +79,9 @@ const strings = {
   previousSlice: ['Previous slice', '前の断面', '上一张切片'],
   nextSlice: ['Next slice', '次の断面', '下一张切片'],
   slices: [
-    'Click or drag on a slice to move the crosshairs. Scroll to step through slices. On touchscreens, drag the slider below each view or tap − and + to move one slice at a time. L and R indicate the subject’s left and right. Coordinates use the template’s NIfTI world space.',
-    '断面上をクリックまたはドラッグすると十字線が移動します。スクロールで断面を切り替えます。スマホでは各断面の下のバーをドラッグして移動できます。− と ＋ をタップすると1枚ずつ移動します。L と R は被写体の左と右です。座標はテンプレートの NIfTI ワールド座標です。',
-    '点击或拖动切片可移动十字线，滚动可切换切片。在触摸屏上，拖动各视图下方的滑块可快速切换，点按 − 或 + 可逐张移动。L 和 R 分别表示受试者的左侧和右侧。坐标为模板的 NIfTI 世界坐标。',
+    'Click or drag on a slice to move the crosshairs. Scroll to step through slices. On touchscreens, drag the slider below each view or tap − and + to move one slice at a time. Axial and coronal views use radiological orientation. The subject’s left (L) appears on the right of the screen and their right (R) on the left. Coordinates use the template’s NIfTI world space.',
+    '断面上をクリックまたはドラッグすると十字線が移動します。スクロールで断面を切り替えます。スマホでは各断面の下のバーをドラッグして移動できます。− と ＋ をタップすると1枚ずつ移動します。水平断と冠状断は放射線学的表示です。被写体の左（L）が画面の右に、右（R）が画面の左に表示されます。座標はテンプレートの NIfTI ワールド座標です。',
+    '点击或拖动切片可移动十字线，滚动可切换切片。在触摸屏上，拖动各视图下方的滑块可快速切换，点按 − 或 + 可逐张移动。轴状面和冠状面采用放射学显示方式。受试者的左侧（L）显示在屏幕右侧，右侧（R）显示在屏幕左侧。坐标为模板的 NIfTI 世界坐标。',
   ],
   rotate: [
     'Drag the 3D surface to rotate and scroll to zoom. Click to select the region at the nearest triangle vertex of the smoothed surface.',
