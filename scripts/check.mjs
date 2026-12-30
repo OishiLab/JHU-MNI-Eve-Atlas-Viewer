@@ -1,0 +1,262 @@
+import { chromium } from 'playwright-core'
+import assert from 'node:assert/strict'
+const browser = await chromium.launch({
+  channel: 'chrome',
+  headless: true,
+  args: ['--enable-unsafe-swiftshader'],
+})
+try {
+  const page = await browser.newPage({ locale: 'en-US', viewport: { width: 1440, height: 900 } })
+  const errors = []
+  page.on('pageerror', (err) => errors.push(err.message))
+  page.on('console', (m) => {
+    if (['error', 'warning'].includes(m.type())) console.log(m.text().slice(0, 220))
+  })
+  await page.goto(process.env.URL || 'http://127.0.0.1:5173/')
+  await page.waitForFunction(
+    () =>
+      !document.querySelector('#loading') ||
+      document.querySelector('#loading')?.textContent.includes('could not'),
+    null,
+    { timeout: 30000 },
+  )
+  console.log(await page.locator('#current').innerText(), await page.locator('#xyz').innerText())
+  const snap = async (name) => {
+    await page.waitForTimeout(420)
+    if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + '/' + name + '.png' })
+  }
+  await snap('preview')
+  assert.equal(await page.locator('.fallback').count(), 0)
+  assert.equal(await page.locator('.row').count(), 280)
+  assert.equal(await page.locator('.row:disabled').count(), 2)
+  assert.equal(await page.locator('#current').innerText(), 'Left thalamus')
+  await page.click('#help')
+  await page.keyboard.press('Escape')
+  await page.fill('#query', 'hippo')
+  await page.press('#query', 'Enter')
+  assert.equal(await page.locator('#current').innerText(), 'Left hippocampus')
+  await page.click('#isolate')
+  await snap('solo')
+  const position = await page.locator('#xyz').innerText()
+  const model = page.locator('canvas').last()
+  const box = await model.boundingBox()
+  const x = box.x + box.width / 2,
+    y = box.y + box.height / 2
+  const before = await model.screenshot()
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  await page.mouse.move(x + 87, y + 35, { steps: 9 })
+  await page.mouse.up()
+  await page.waitForTimeout(300)
+  assert.ok(!before.equals(await model.screenshot()), 'isolated surface rotates')
+  await page.mouse.wheel(0, -100)
+  await model.click()
+  const axial = page.locator('canvas').first()
+  await axial.click()
+  await page.mouse.wheel(0, 100)
+  await axial.press('ArrowUp')
+  assert.notEqual(await page.locator('#xyz').innerText(), position)
+  const locked = async (name) => {
+    assert.equal(await page.locator('#current').innerText(), name)
+    assert.equal(await page.locator('#isolate').getAttribute('aria-pressed'), 'true')
+  }
+  await locked('Left hippocampus')
+  // With the crosshairs moved off the hippocampus, only its pink tint may remain.
+  const colorCount = () =>
+    axial.evaluate((canvas) => {
+      const data = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data
+      let n = 0
+      for (let i = 0; i < data.length; i += 4) {
+        if (Math.max(data[i], data[i + 1], data[i + 2]) - Math.min(data[i], data[i + 1], data[i + 2]) > 35)
+          n++
+      }
+      return n
+    })
+  const isolatedPixels = await colorCount()
+  await page.click('#isolate')
+  assert.ok((await colorCount()) > isolatedPixels + 1000, 'only isolated region is colored until exit')
+  await page.press('#query', 'Enter')
+  await page.click('#isolate')
+  await axial.click()
+  await page.selectOption('#language', 'ja')
+  await locked('左海馬')
+  assert.equal(await page.locator('#isolate').innerText(), '固定を解除')
+  await page.click('#center')
+  assert.equal(await page.locator('#xyz').innerText(), position)
+  await snap('japanese')
+  await page.selectOption('#language', 'zh')
+  await locked('左海马')
+  await page.fill('#query', '左視床')
+  await page.press('#query', 'Enter')
+  await locked('左丘脑')
+  await page.fill('#query', '左海马')
+  await page.press('#query', 'Enter')
+  await page.selectOption('#language', 'en')
+  await locked('Left hippocampus')
+  assert.equal(await page.locator('#isolate').getAttribute('aria-pressed'), 'true')
+  await page.click('#isolate')
+  await page.fill('#query', 'SFG_L')
+  await page.press('#query', 'Enter')
+  assert.equal(await page.locator('#current').innerText(), 'Left superior frontal gyrus')
+  await page.fill('#query', '171')
+  assert.equal(await page.locator('.row:visible:disabled').count(), 1)
+  await page.click('#reset')
+  const initial = await page.locator('#xyz').innerText()
+  for (let i = 0; i < 5; i++) {
+    await page.locator('#levels button').nth(i).click()
+    assert.equal(await page.locator('.row').count(), [8, 20, 57, 138, 280][i])
+    assert.equal(await page.locator('#xyz').innerText(), initial)
+  }
+  await page.click('#cross')
+  assert.equal(await page.locator('#cross').getAttribute('aria-pressed'), 'false')
+  await page.click('#overlay')
+  assert.equal(await page.locator('#percent').innerText(), 'Off')
+  await page.click('[aria-label="Expand Axial"]')
+  await page.locator('canvas').first().click()
+  assert.notEqual(await page.locator('#xyz').innerText(), initial)
+  await page.keyboard.press('Escape')
+  assert.equal(await page.locator('.tile:visible').count(), 4)
+  await page.click('#cite')
+  assert.ok(await page.locator('#citation').isVisible())
+  assert.equal(await page.locator('#citation a').getAttribute('href'), 'https://doi.org/10.1002/hbm.70063')
+  assert.equal(await page.locator('#copy,#reference').count(), 0)
+  assert.ok((await page.locator('footer small').textContent()).includes('V4'))
+  await page.keyboard.press('Escape')
+  await page.click('#reset')
+  await page.locator('#types button').last().click()
+  for (let i = 0; i < 5; i++) {
+    await page.locator('#levels button').nth(i).click()
+    assert.equal(await page.locator('.row').count(), [5, 19, 55, 70, 196][i])
+  }
+  await page.click('#reset')
+  await page.locator('canvas').last().click()
+  const picked = await page.locator('#current').innerText()
+  console.log('3D pick', picked)
+  assert.notEqual(picked, 'Left thalamus')
+  assert.notEqual(picked, 'Outside atlas')
+  await page.click('#reset')
+  const selectRow = async (query) => {
+    await page.fill('#query', query)
+    await page.press('#query', 'Enter')
+  }
+  const pair = () => page.click('#bilateral')
+  await pair()
+  for (const [type, counts] of [
+    [0, [6, 11, 30, 70, 141]],
+    [1, [4, 11, 29, 36, 99]],
+  ]) {
+    await page.locator('#types button').nth(type).click()
+    for (const [i, n] of counts.entries()) {
+      await page.locator('#levels button').nth(i).click()
+      assert.equal(await page.locator('.row').count(), n)
+    }
+  }
+  await page.locator('#types button').first().click()
+  await page.fill('#query', '171')
+  assert.equal(await page.locator('.row:visible').count(), 1)
+  assert.match(await page.locator('.row:visible').innerText(), /—171/)
+  await selectRow('76')
+  assert.equal(await page.locator('#current').innerText(), 'Hippocampus')
+  assert.match(await page.locator('#properties').innerText(), /75 \/ 76/)
+  await page.click('#isolate')
+  await page.fill('#query', 'hippo')
+  await page.selectOption('#language', 'ja')
+  await locked('海馬')
+  await snap('paired')
+  const colorsBySide = () =>
+    axial.evaluate((c) => {
+      const pixels = c.getContext('2d').getImageData(0, 0, c.width, c.height).data
+      const sides = [0, 0]
+      for (let i = 0; i < pixels.length; i += 4) {
+        if (pixels[i] - pixels[i + 1] > 35 && pixels[i + 2] - pixels[i + 1] > 20)
+          sides[Number((i / 4) % c.width >= c.width / 2)]++
+      }
+      return sides
+    })
+  assert.ok(
+    (await colorsBySide()).every((n) => n > 10),
+    'pink tint on both hippocampi',
+  )
+  await pair()
+  await locked('右海馬')
+  await pair()
+  await page.selectOption('#language', 'zh')
+  await locked('海马')
+  await selectRow('Hippo_L')
+  await pair()
+  await locked('左海马')
+  await page.selectOption('#language', 'en')
+  await page.click('#reset')
+  await selectRow('Left hippocampus')
+  await page.click('#multi')
+  await selectRow('右海马')
+  const checked = page.locator('.row[aria-pressed=true]')
+  assert.equal(await checked.count(), 2)
+  await page.click('#isolate')
+  await page.fill('#query', 'hippo')
+  await page.selectOption('#language', 'ja')
+  await snap('multi')
+  await pair()
+  assert.equal(await checked.count(), 1)
+  assert.equal(await page.locator('#chosen').innerText(), '海馬')
+  await selectRow('右視床')
+  assert.equal(await checked.count(), 2)
+  await snap('paired-multi')
+  await selectRow('左視床')
+  await pair()
+  await page.fill('#query', 'hippo')
+  assert.equal(await checked.count(), 2)
+  assert.deepEqual(await page.locator('#chosen>div button:first-child').allTextContents(), [
+    '左海馬',
+    '右海馬',
+  ])
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  await page.mouse.move(x + 90, y + 22, { steps: 5 })
+  await page.mouse.up()
+  await axial.click()
+  await axial.press('ArrowDown')
+  assert.equal(await checked.count(), 2)
+  assert.equal(await page.locator('#isolate').getAttribute('aria-pressed'), 'true')
+  await page.locator('#levels button').first().click()
+  assert.ok((await checked.count()) >= 1)
+  await page.locator('#levels button').last().click()
+  assert.equal(await checked.count(), 2)
+  await page.locator('#chosen>div button:last-child').first().click()
+  assert.equal(await checked.count(), 1)
+  await selectRow('左視床')
+  assert.equal(await checked.count(), 2)
+  await page.click('#clear')
+  assert.equal(await checked.count(), 0)
+  assert.ok(await page.locator('#isolate').isDisabled())
+  await selectRow('左海馬')
+  await selectRow('右海馬')
+  await page.click('#isolate')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await snap('multi-mobile')
+  await page.click('#multi')
+  await locked('右海馬')
+  await page.click('#reset')
+  for (const lang of ['en', 'zh', 'ja']) {
+    await page.selectOption('#language', lang)
+    for (const width of [1280, 1024, 921, 930, 768, 651, 320, 356, 360, 386, 390]) {
+      await page.setViewportSize({ width, height: 844 })
+      const ok = await page.evaluate(() =>
+        ['body', '.bar', '#toolbar', '#types button', '.status'].every((s) => {
+          const el = document.querySelector(s)
+          return el.scrollWidth <= el.clientWidth + 1
+        }),
+      )
+      assert.ok(ok, 'viewport overflow at ' + lang + width)
+    }
+  }
+  assert.deepEqual(errors, [])
+  await snap('mobile')
+  await page.reload()
+  await page.waitForSelector('.row')
+  assert.equal(await page.locator('#language').inputValue(), 'ja')
+  assert.equal(await page.locator('#current').innerText(), '左視床')
+  assert.deepEqual(errors, [])
+} finally {
+  await browser.close()
+}
