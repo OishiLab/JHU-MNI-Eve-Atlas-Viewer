@@ -33,7 +33,7 @@ The input must be on the Eve 181 × 217 × 181, 1 mm RAS grid. Generation valida
 The region definitions correspond to OpenMAP-T1 V4 and later.
 
 - Choose English, 日本語 or 中文 (Simplified Chinese) in the header. The viewer starts in the browser language when supported and remembers your choice locally. Search region names in any of the three languages. Hover over a result for its original English name, code and label ID.
-- Click or drag on a slice to change position, scroll to step through slices, or expand a tile. Coordinates are derived from the template affine.
+- Click or drag on a slice to change position, scroll to step through slices, or expand a tile. On small screens and touch devices, drag the slider under each slice or tap − / + for one-slice steps. Coordinates are derived from the template affine.
 - Switch type and level without moving the crosshairs. Type 1 distinguishes cortical gray and white matter. Type 2 combines them. Level 5 is the most detailed.
 - Search by code, region name or ID. The list includes all defined labels, with absent regions disabled. Center moves to an interior voxel, which may differ from the centroid.
 - Rotate the 3D surface by dragging. Scroll to zoom. Picking uses the nearest vertex of the hit triangle and its associated parenchyma voxel. This smoothed mesh is illustrative. Refer to the slices for voxel boundaries.

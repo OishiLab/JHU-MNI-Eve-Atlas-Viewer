@@ -26,6 +26,7 @@ try {
     if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + '/' + name + '.png' })
   }
   await snap('preview')
+  assert.equal(await page.locator('.slice-controls:visible').count(), 0)
   assert.equal(await page.locator('.fallback').count(), 0)
   assert.equal(await page.locator('.row').count(), 280)
   assert.equal(await page.locator('.row:disabled').count(), 2)
@@ -234,6 +235,10 @@ try {
   await page.click('#isolate')
   await page.setViewportSize({ width: 390, height: 844 })
   await snap('multi-mobile')
+  assert.equal(await page.locator('.slice-controls:visible').count(), 3)
+  await page.locator('.slice-controls button:last-child').first().click()
+  assert.equal(await checked.count(), 2)
+  assert.equal(await page.locator('#isolate').getAttribute('aria-pressed'), 'true')
   await page.click('#multi')
   await locked('右海馬')
   await page.click('#reset')
@@ -273,6 +278,54 @@ try {
   await page.waitForSelector('.row')
   assert.equal(await page.locator('#language').inputValue(), 'ja')
   assert.equal(await page.locator('#current').innerText(), '左視床')
+  const touch = await page.context().newCDPSession(page)
+  await touch.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
+  async function finger(type, x, y) {
+    await touch.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] })
+  }
+  const bars = page.locator('.slice-controls input')
+  const positions = () => bars.evaluateAll((all) => all.map((el) => el.valueAsNumber))
+  const initialPositions = await positions()
+  await page.click('#isolate')
+  await page.evaluate(() => window.scrollTo(0, 0))
+  for (let i = 0; i < 3; i++) {
+    const bar = bars.nth(i),
+      tile = page.locator('.tile').nth(i)
+    const before = await positions()
+    const max = Number(await bar.getAttribute('max'))
+    assert.equal(max, [181, 217, 181][i])
+    const rect = await bar.boundingBox()
+    const y = rect.y + rect.height / 2
+    const start = rect.x + 9 + ((rect.width - 18) * (before[i] - 1)) / (max - 1)
+    const end = rect.x + rect.width * 0.8
+    await finger('touchStart', start, y)
+    for (let k = 1; k <= 6; k++) await finger('touchMove', start + ((end - start) * k) / 6, y)
+    await finger('touchEnd')
+    const after = await positions()
+    assert.ok(after[i] > before[i], 'touch drag moves slice ' + i)
+    assert.deepEqual(
+      after.map((v, j) => (i === j ? before[i] : v)),
+      before,
+    )
+    assert.equal(await tile.locator('.slice').innerText(), after[i] + ' / ' + max)
+    await tile.locator('.slice-controls button:first-child').click()
+    assert.equal((await positions())[i], after[i] - 1)
+    await locked('左視床')
+  }
+  await page.locator('.tile .icon').first().click()
+  assert.equal(await page.locator('.slice-controls:visible').count(), 1)
+  await bars.first().press('End')
+  assert.equal((await positions())[0], 181)
+  assert.ok(await page.locator('.big .slice-controls button:last-child').isDisabled())
+  await bars.first().press('Home')
+  assert.equal((await positions())[0], 1)
+  assert.ok(await page.locator('.big .slice-controls button:first-child').isDisabled())
+  await page.click('#center')
+  assert.equal((await positions())[0], initialPositions[0])
+  await snap('expanded-mobile')
+  await page.click('#reset')
+  assert.deepEqual(await positions(), initialPositions)
+  console.log('Touch sliders passed')
   assert.deepEqual(errors, [])
 } finally {
   await browser.close()

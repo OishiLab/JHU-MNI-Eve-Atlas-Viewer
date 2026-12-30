@@ -24,6 +24,8 @@ import {
   X,
   Maximize2,
   Minimize2,
+  Minus,
+  Plus,
 } from 'lucide'
 import { surface } from './surface'
 
@@ -134,7 +136,13 @@ function updateTileLabel(tile: HTMLElement, i: number) {
   const name = t(planes[i].name)
   tile.querySelector('strong')!.textContent = name
   tile.querySelector('canvas')?.setAttribute('aria-label', name)
-  const expand = tile.querySelector('button')!
+  const bar = tile.querySelector('.slice-controls')
+  if (bar) {
+    bar.querySelector('input')!.setAttribute('aria-label', name + ' · ' + t('sliceNumber'))
+    bar.querySelector('button:first-child')!.setAttribute('aria-label', name + ' · ' + t('previousSlice'))
+    bar.querySelector('button:last-child')!.setAttribute('aria-label', name + ' · ' + t('nextSlice'))
+  }
+  const expand = tile.querySelector<HTMLButtonElement>('button.icon')!
   expand.title = tile.classList.contains('big') ? t('restore') : t('expand') + ' ' + name
   expand.setAttribute('aria-label', expand.title)
 }
@@ -150,7 +158,7 @@ const tiles = planes.map(({ dot, orient }, i) => {
     label.textContent = letter
     tile.append(label)
   })
-  const expand = tile.querySelector('button')!
+  const expand = tile.querySelector<HTMLButtonElement>('button.icon')!
   function zoom(big: boolean) {
     views.classList.toggle('expanded', big)
     tile.classList.toggle('big', big)
@@ -316,6 +324,27 @@ async function start() {
   const renders = planes.slice(0, 3).map(({ axes: [u, v, w] }, i) => {
     const tile = tiles[i],
       canvas = tile.querySelector('canvas')!
+    const bar = document.createElement('div')
+    bar.className = 'slice-controls'
+    const previous = document.createElement('button'),
+      next = document.createElement('button')
+    previous.append(createElement(Minus))
+    next.append(createElement(Plus))
+    const range = document.createElement('input')
+    range.type = 'range'
+    range.min = '1'
+    range.max = String(dims[w])
+    range.step = '1'
+    range.oninput = () => {
+      point[w] = range.valueAsNumber - 1
+      refresh()
+    }
+    range.onchange = () => refresh(true)
+    previous.onclick = () => step(-1, true)
+    next.onclick = () => step(1, true)
+    bar.append(previous, range, next)
+    tile.append(bar)
+    updateTileLabel(tile, i)
     const ctx = canvas.getContext('2d')!
     const raster = document.createElement('canvas')
     const width = (raster.width = dims[u]),
@@ -327,8 +356,8 @@ async function start() {
       ox = 0,
       oy = 0
     function draw() {
-      const cw = tile.clientWidth,
-        ch = tile.clientHeight
+      const cw = canvas.clientWidth,
+        ch = canvas.clientHeight
       if (!cw || !ch || !current) return
       const dpr = Math.min(devicePixelRatio, 2)
       if (canvas.width !== Math.round(cw * dpr) || canvas.height !== Math.round(ch * dpr)) {
@@ -390,7 +419,12 @@ async function start() {
         ctx.lineWidth = 0.85
         ctx.stroke()
       }
-      tile.querySelector('.slice')!.textContent = point[w] + 1 + ' / ' + dims[w]
+      const number = point[w] + 1
+      tile.querySelector('.slice')!.textContent = number + ' / ' + dims[w]
+      if (range.valueAsNumber !== number) range.valueAsNumber = number
+      range.style.setProperty('--progress', (100 * point[w]) / (dims[w] - 1) + '%')
+      previous.disabled = number === 1
+      next.disabled = number === dims[w]
     }
     function pick(e: PointerEvent) {
       const rect = canvas.getBoundingClientRect()
@@ -410,10 +444,9 @@ async function start() {
       if (canvas.hasPointerCapture(e.pointerId)) pick(e)
     }
     canvas.onpointerup = () => refresh(true)
-    function step(dir: number) {
+    function step(dir: number, reveal = false) {
       point[w] = Math.min(dims[w] - 1, Math.max(0, point[w] + dir))
-
-      refresh(false)
+      refresh(reveal)
     }
     canvas.addEventListener(
       'wheel',
@@ -429,7 +462,7 @@ async function start() {
         step(e.key === 'ArrowUp' ? 1 : -1)
       }
     }
-    new ResizeObserver(draw).observe(tile)
+    new ResizeObserver(draw).observe(canvas)
     return draw
   })
   function renderGroup(regions: Entry[]) {
@@ -587,7 +620,7 @@ async function start() {
     anchors.clear()
     solo = false
     multi = false
-    $('.big button')?.click()
+    $('.big button.icon')?.click()
     search.value = ''
     type = 1
     level = 5
@@ -615,7 +648,7 @@ async function start() {
       search.focus()
       search.select()
     }
-    if (e.key === 'Escape') $('.big button')?.click()
+    if (e.key === 'Escape') $('.big button.icon')?.click()
     const action = ({ r: 'reset', o: 'overlay', c: 'cross' } as Record<string, string>)[e.key.toLowerCase()]
     if (action) $('#' + action).click()
   })

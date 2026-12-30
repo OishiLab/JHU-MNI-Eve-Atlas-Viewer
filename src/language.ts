@@ -75,10 +75,13 @@ const strings = {
   research: ['For research use only', '研究用途限定', '仅供研究使用'],
   close: ['Close', '閉じる', '关闭'],
   heading: ['Explore the atlas', 'アトラスの使い方', '浏览图谱'],
+  sliceNumber: ['Slice number', '断面番号', '切片编号'],
+  previousSlice: ['Previous slice', '前の断面', '上一张切片'],
+  nextSlice: ['Next slice', '次の断面', '下一张切片'],
   slices: [
-    'Click or drag on a slice to move the crosshairs. Scroll to step through slices. L and R indicate the subject’s left and right. Coordinates use the template’s NIfTI world space.',
-    '断面上をクリックまたはドラッグすると十字線が移動します。スクロールで断面を切り替えます。L と R は被写体の左と右です。座標はテンプレートの NIfTI ワールド座標です。',
-    '点击或拖动切片可移动十字线，滚动可切换切片。L 和 R 分别表示受试者的左侧和右侧。坐标为模板的 NIfTI 世界坐标。',
+    'Click or drag on a slice to move the crosshairs. Scroll to step through slices. On touchscreens, drag the slider below each view or tap − and + to move one slice at a time. L and R indicate the subject’s left and right. Coordinates use the template’s NIfTI world space.',
+    '断面上をクリックまたはドラッグすると十字線が移動します。スクロールで断面を切り替えます。スマホでは各断面の下のバーをドラッグして移動できます。− と ＋ をタップすると1枚ずつ移動します。L と R は被写体の左と右です。座標はテンプレートの NIfTI ワールド座標です。',
+    '点击或拖动切片可移动十字线，滚动可切换切片。在触摸屏上，拖动各视图下方的滑块可快速切换，点按 − 或 + 可逐张移动。L 和 R 分别表示受试者的左侧和右侧。坐标为模板的 NIfTI 世界坐标。',
   ],
   rotate: [
     'Drag the 3D surface to rotate and scroll to zoom. Click to select the region at the nearest triangle vertex of the smoothed surface.',
