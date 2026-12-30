@@ -62,7 +62,7 @@ export function surface(
   let start = [0, 0]
   canvas.addEventListener('pointerdown', (e) => (start = [e.clientX, e.clientY]))
   canvas.addEventListener('click', (e) => {
-    if (parts.size || Math.hypot(start[0] - e.clientX, start[1] - e.clientY) > 4) return
+    if (!brain.visible || Math.hypot(start[0] - e.clientX, start[1] - e.clientY) > 4) return
     const r = canvas.getBoundingClientRect()
     ray.setFromCamera(
       new T.Vector2((2 * (e.clientX - r.left)) / r.width - 1, 1 - (2 * (e.clientY - r.top)) / r.height),
@@ -133,8 +133,12 @@ export function surface(
       part.material.dispose()
       parts.delete(region)
     }
-    const rgb = palette.map(([r, g, b]) => new T.Color().setRGB(r / 255, g / 255, b / 255, T.SRGBColorSpace))
     brain.visible = !solo
+    if (solo && !regions.length) {
+      draw()
+      return
+    }
+    const rgb = palette.map(([r, g, b]) => new T.Color().setRGB(r / 255, g / 255, b / 255, T.SRGBColorSpace))
     if (solo) {
       const bounds = new T.Box3()
       for (const region of regions) {

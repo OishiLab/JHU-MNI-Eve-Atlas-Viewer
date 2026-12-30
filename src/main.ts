@@ -220,7 +220,6 @@ async function start() {
   let selectionTag = ''
   function removeRegion(id: number) {
     for (const anchor of anchors) if (idAt(anchor) === id) anchors.delete(anchor)
-    if (!anchors.size) solo = false
     refresh()
   }
   const queryText = () => search.value.trim().toLowerCase().replace(/^#/, '')
@@ -527,16 +526,17 @@ async function start() {
         ? t(solo ? 'isolated' : 'chosen') + ' · ' + regions.length
         : t('choose')
     } else {
-      $('#current').textContent = region ? regionName(region.name, language) : t('outside')
+      $('#current').textContent = region ? regionName(region.name, language) : t(solo ? 'choose' : 'outside')
       $('#properties').replaceChildren()
       if (region) {
         $('#current').prepend(swatch(rgb[id]))
         const code = document.createElement('span')
         code.textContent = region.code
         $('#properties').append(code, t('label') + ' ' + labelIds(region))
-      } else $('#properties').textContent = t('pick')
+      } else if (!solo) $('#properties').textContent = t('pick')
     }
-    for (const selector of ['#center', '#isolate']) $<HTMLButtonElement>(selector).disabled = !region
+    $<HTMLButtonElement>('#center').disabled = !region
+    $<HTMLButtonElement>('#isolate').disabled = !solo && !region
     press($('#isolate'), solo)
     $('#isolate span').textContent = t(solo ? 'unpin' : multi ? 'isolateSet' : 'solo')
     $('.eyebrow span').textContent = t(multi ? 'multi' : solo ? 'locked' : 'selected')
@@ -581,7 +581,6 @@ async function start() {
   }
   $('#clear').onclick = () => {
     anchors.clear()
-    solo = false
     refresh()
   }
   $('#isolate').onclick = () => {

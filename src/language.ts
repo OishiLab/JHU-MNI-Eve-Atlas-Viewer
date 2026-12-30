@@ -94,9 +94,9 @@ const strings = {
     '开启“多选”会保留当前区域。在列表或三维视图中添加或取消选择区域时，切片位置保持不变。点击列表上方已选区域的名称或“居中”即可跳转。',
   ],
   pinning: [
-    'Isolate keeps only the selected regions in color as you move through slices or rotate the 3D view. Their relative positions and sizes are preserved. Exit isolate to show all regions again.',
-    '「単独表示」または「選択のみ表示」を押すと、断面移動や3D回転中も選択した領域だけに色が付きます。3Dでは領域同士の位置関係と大きさの比率を保ちます。「固定を解除」で全領域の表示に戻ります。',
-    '点击“单独显示”或“仅显示所选”后，移动切片或旋转三维模型时仅所选区域保留颜色，且保持相对位置和大小比例。点击“取消锁定”可重新显示所有区域。',
+    'Isolate keeps only the selected regions in color as you move through slices or rotate the 3D view. Their relative positions and sizes are preserved. Clearing the selection keeps Isolate on. Exit isolate to show all regions again.',
+    '「単独表示」または「選択のみ表示」を押すと、断面移動や3D回転中も選択した領域だけに色が付きます。3Dでは領域同士の位置関係と大きさの比率を保ちます。選択をすべて外しても「選択のみ表示」は続きます。「固定を解除」で全領域の表示に戻ります。',
+    '点击“单独显示”或“仅显示所选”后，移动切片或旋转三维模型时仅所选区域保留颜色，且保持相对位置和大小比例。清空选择后仍保持“仅显示所选”模式。点击“取消锁定”可重新显示所有区域。',
   ],
   types: [
     'Type 1 separates cortical gray matter from adjacent white matter. Type 2 groups them. Level 1 is the broadest and Level 5 the most detailed.',
