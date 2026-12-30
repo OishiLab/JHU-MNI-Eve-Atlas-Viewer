@@ -243,26 +243,6 @@ async function start() {
   }
   let model: ReturnType<typeof surface> | undefined
   const canvas3 = tiles[3].querySelector('canvas')!
-  // While the mouse is over a label, the status bar reports that spot instead of the crosshairs.
-  type Probe = { voxel: number[]; id: number }
-  let probe: (() => Probe | undefined) | undefined
-  function readout() {
-    const hit = probe?.()
-    // Isolate hides the other labels, so they do not report either.
-    const entry = hit && (!solo || activeIds.has(hit.id)) ? current.entries.get(hit.id) : undefined
-    const mm = mri.vox2mm(entry ? hit!.voxel : point, mri.matRAS!)
-    $('#xyz').innerHTML = Array.from(mm)
-      .map((value, i) => '<em>' + 'XYZ'[i] + '</em> ' + Math.round(value))
-      .join('  ')
-    $('#hover').hidden = !entry
-    if (!entry) return
-    $('#hover .swatch').style.setProperty('--color', 'rgb(' + rgb[entry.id].join(',') + ')')
-    $('#hover-label').textContent = t('label') + ' ' + labelIds(entry)
-  }
-  function leave() {
-    probe = undefined
-    readout()
-  }
   try {
     model = surface(canvas3, mesh, labels, dims, (index) => {
       if (solo) return
@@ -286,31 +266,6 @@ async function start() {
     )
   }
   if (!model) $('.fallback').dataset.text = 'fallback'
-  function probeSurface(x: number, y: number) {
-    const hit = model!.hit(x, y)
-    if (!hit) return
-    const voxel = strides.map((s, i) => Math.floor(hit.index / s) % dims[i])
-    // An isolated mesh already knows its region. The exterior takes it from the voxel.
-    const id = hit.region
-      ? [...current.entries.values()].find((r) => r.members.some((m) => m.id === hit.region!.id))!.id
-      : idAt(hit.index)
-    return { voxel, id }
-  }
-  if (model) {
-    // Ray casting the mesh is costly enough to limit to once per frame.
-    let frame = 0
-    canvas3.addEventListener('pointermove', (e) => {
-      // No readout while a finger or a held button is rotating the model.
-      if (e.pointerType === 'touch' || e.buttons) return leave()
-      const { clientX, clientY } = e
-      probe = () => probeSurface(clientX, clientY)
-      frame ||= requestAnimationFrame(() => {
-        frame = 0
-        readout()
-      })
-    })
-    canvas3.addEventListener('pointerleave', leave)
-  }
   const rows = new Map<number, HTMLButtonElement>()
   function filter() {
     const q = queryText()
@@ -480,39 +435,21 @@ async function start() {
       previous.disabled = number === 1
       next.disabled = number === dims[w]
     }
-    function voxelAt(clientX: number, clientY: number) {
-      const rect = canvas.getBoundingClientRect()
-      const x = Math.floor((clientX - rect.left - ox) / scale)
-      const y = Math.floor((clientY - rect.top - oy) / scale)
-      if (x < 0 || y < 0 || x >= width || y >= height) return
-      const voxel = point.slice()
-      voxel[u] = flip ? width - x - 1 : x
-      voxel[v] = height - y - 1
-      return voxel
-    }
     function pick(e: PointerEvent) {
-      const voxel = voxelAt(e.clientX, e.clientY)
-      if (!voxel) return
-      point = voxel
+      const rect = canvas.getBoundingClientRect()
+      const x = Math.floor((e.clientX - rect.left - ox) / scale)
+      const y = Math.floor((e.clientY - rect.top - oy) / scale)
+      if (x < 0 || y < 0 || x >= width || y >= height) return
+      point[u] = flip ? width - x - 1 : x
+      point[v] = height - y - 1
+
       refresh(false)
     }
-    function hover(e: PointerEvent) {
-      if (e.pointerType === 'touch') return
-      const { clientX, clientY } = e
-      // Looked up again on every readout, so scrolling through slices stays current.
-      probe = () => {
-        const voxel = voxelAt(clientX, clientY)
-        return voxel && { voxel, id: idAt(offsetOf(voxel)) }
-      }
-      readout()
-    }
-    canvas.onpointerleave = leave
     canvas.onpointerdown = (e) => {
       canvas.setPointerCapture(e.pointerId)
       pick(e)
     }
     canvas.onpointermove = (e) => {
-      hover(e)
       if (canvas.hasPointerCapture(e.pointerId)) pick(e)
     }
     canvas.onpointerup = () => refresh(true)
@@ -580,6 +517,10 @@ async function start() {
       renderGroup(regions)
       selectionTag = tag
     }
+    const mm = mri.vox2mm(point, mri.matRAS!)
+    $('#xyz').innerHTML = Array.from(mm)
+      .map((value, i) => '<em>' + 'XYZ'[i] + '</em> ' + Math.round(value))
+      .join('  ')
     if (multi) {
       $('#current').textContent = regions.length
         ? t(solo ? 'isolated' : 'chosen') + ' · ' + regions.length
@@ -616,8 +557,6 @@ async function start() {
     renders.forEach((draw) => draw())
     const meshes = regions.flatMap((r) => r.members.filter((m) => m.point))
     model?.update(levels[key].lut, rgb, meshes, solo, overlay ? alpha : 0, linked ? key + '-paired' : key)
-    // After the model update, so a hovered mesh is the one now on screen.
-    readout()
   }
   $('#center').onclick = () => {
     if (region) {
