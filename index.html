@@ -40,6 +40,9 @@
     <main>
       <section class="viewer" aria-labelledby="app-title">
         <div id="toolbar">
+          <div class="group" id="modality" data-label="modality">
+            <button aria-pressed="true" disabled>T1</button><button aria-pressed="false" disabled>DTI</button>
+          </div>
           <div class="group" id="types" data-label="type"><button>Type 1</button><button>Type 2</button></div>
           <label class="level" data-text="level">Level</label>
           <div class="group" id="levels" data-label="level">
@@ -62,6 +65,7 @@
           </button>
         </div>
         <div id="views">
+          <div id="load-mode" role="status" hidden></div>
           <div id="loading" role="status">
             <span></span>
             <div data-text="loading">Loading Eve atlas…</div>
@@ -116,7 +120,7 @@
     </main>
     <footer>
       <div>
-        <i data-icon="layers"></i>OpenMAP-T1 <b>·</b>
+        <i data-icon="layers"></i><span id="source">OpenMAP-T1</span> <b>·</b>
         <span data-text="spacing">1 mm isotropic</span>
       </div>
       <small
@@ -126,6 +130,7 @@
     <dialog id="guide">
       <button class="close icon" data-label="close"><i data-icon="close"></i></button>
       <h2 data-text="heading"></h2>
+      <p data-text="modalityHelp"></p>
       <p data-text="slices"></p>
       <p data-text="rotate"></p>
       <p data-text="pairHelp"></p>
@@ -136,6 +141,10 @@
       <p data-text="keys"></p>
       <a href="https://github.com/OishiLab/OpenMAP-T1" target="_blank" rel="noopener"
         >OpenMAP-T1 · GitHub ↗</a
+      >
+      ·
+      <a href="https://github.com/OishiLab/OpenMAP-D/tree/develop/level" target="_blank" rel="noopener"
+        >OpenMAP-D ↗</a
       >
       · <a href="https://github.com/niivue/niivue" target="_blank" rel="noopener">NiiVue ↗</a>
     </dialog>

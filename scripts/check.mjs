@@ -26,6 +26,87 @@ try {
     if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + '/' + name + '.png' })
   }
   await snap('preview')
+  const modes = page.locator('#modality button')
+  const xyz = page.locator('#xyz')
+  const originalXYZ = await xyz.innerText()
+  await modes.last().click()
+  await page.waitForFunction(
+    () =>
+      document.querySelector('#source').textContent === 'OpenMAP-D' ||
+      document.querySelector('#load-mode').dataset.text === 'failedDTI',
+    null,
+    { timeout: 60000 },
+  )
+  assert.equal(await page.locator('#source').innerText(), 'OpenMAP-D')
+  assert.equal(await xyz.innerText(), originalXYZ)
+  assert.equal(await page.locator('#current').innerText(), 'Left thalamus')
+  assert.match(await page.locator('#properties').innerText(), /121/)
+  const panel = await page.locator('canvas').first().boundingBox()
+  const scale = Math.min((panel.width - 26) / 181, (panel.height - 14) / 217)
+  const targetX = panel.x + panel.width / 2 - 9 * scale,
+    targetY = panel.y + panel.height / 2 + 3 * scale
+  await page.mouse.move(targetX, targetY)
+  assert.equal(await xyz.innerText(), originalXYZ)
+  await snap('dti')
+  await page.mouse.click(targetX, targetY)
+  assert.match(await page.locator('#properties').innerText(), /122/)
+  await modes.first().click()
+  assert.match(await page.locator('#properties').innerText(), /84/)
+  await modes.last().click()
+  await page.locator('canvas').last().click()
+  assert.notEqual(await page.locator('#current').innerText(), 'Outside atlas')
+  await page.click('#reset')
+  await page.click('#overlay')
+  await page.click('#cross')
+  await snap('fa')
+  const channels = await page
+    .locator('canvas')
+    .first()
+    .evaluate((c) => {
+      const pixels = c.getContext('2d').getImageData(0, 0, c.width, c.height).data
+      const counts = [0, 0, 0]
+      for (let i = 0; i < pixels.length; i += 4)
+        for (let k = 0; k < 3; k++)
+          if (pixels[i + k] > 80 + Math.max(pixels[i + ((k + 1) % 3)], pixels[i + ((k + 2) % 3)])) counts[k]++
+      return counts
+    })
+  console.log('DTI color FA signal', channels)
+  assert.ok(channels.every((n) => n > 25))
+  await page.click('#reset')
+  const merge = page.locator('#bilateral')
+  for (const [kind, counts] of [
+    [0, [17, 27, 49, 103, 170]],
+    [1, [17, 27, 49, 103, 156]],
+  ]) {
+    await page.locator('#types button').nth(kind).click()
+    for (const [i, n] of counts.entries()) {
+      await page.locator('#levels button').nth(i).click()
+      assert.equal(await page.locator('.row').count(), n)
+      await merge.click()
+      assert.equal(await page.locator('.row').count(), [10, 15, 26, 53, kind ? 79 : 86][i])
+      await merge.click()
+    }
+  }
+  await page.click('#reset')
+  await page.click('#isolate')
+  await page.click('#multi')
+  await page.fill('#query', 'CorticospinalTractRight')
+  await page.press('#query', 'Enter')
+  assert.equal(await page.locator('#chosen>div').count(), 2)
+  await page.selectOption('#language', 'ja')
+  await snap('dti-isolate')
+  await modes.first().click()
+  assert.equal(await page.locator('#source').innerText(), 'OpenMAP-T1')
+  assert.equal(await page.locator('#isolate').getAttribute('aria-pressed'), 'false')
+  await modes.last().click()
+  assert.equal(await page.locator('#chosen>div').count(), 2)
+  await page.click('#reset')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await snap('dti-mobile')
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.selectOption('#language', 'en')
+  await modes.first().click()
+  await page.click('#reset')
   // English is the default, whatever the browser language.
   const japanese = await browser.newPage({ locale: 'ja-JP' })
   await japanese.goto(page.url())
@@ -355,7 +436,7 @@ try {
       await page.locator('#guide a').first().getAttribute('href'),
       'https://github.com/OishiLab/OpenMAP-T1',
     )
-    for (const width of [1280, 1024, 921, 930, 768, 651, 320, 356, 360, 386, 390]) {
+    for (const width of [1280, 1261, 1171, 1081, 1024, 921, 930, 768, 741, 651, 320, 356, 360, 386, 390]) {
       await page.setViewportSize({ width, height: 844 })
       const ok = await page.evaluate(() =>
         [
@@ -375,6 +456,11 @@ try {
       )
       assert.ok(ok, 'viewport overflow at ' + lang + width)
       const adjacent = await page.evaluate(() => {
+        const toolbar = document.querySelector('#toolbar').getBoundingClientRect()
+        for (const el of document.querySelectorAll('#toolbar > *')) {
+          const rect = el.getBoundingClientRect()
+          if (rect.height && (rect.bottom > toolbar.bottom + 1 || rect.top < toolbar.top - 1)) return false
+        }
         const left = document.querySelector('.browser #multi').getBoundingClientRect()
         const right = document.querySelector('.browser #bilateral').getBoundingClientRect()
         return (
