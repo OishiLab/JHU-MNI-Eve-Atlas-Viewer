@@ -30,7 +30,7 @@ The input must be on the Eve 181 × 217 × 181, 1 mm RAS grid. Generation valida
 
 ## DTI data
 
-For an existing deployment, copy the contents of the `data/` directory from the `gh-pages` branch into `public/data/`. To rebuild from source, first run the T1 generator above, then place the Eve files `JHU_MNI_color_FA_rgb24.nii.gz` and `JHU_MNI_170_native.nii.gz` in `public/data/` and run the following commands.
+DTI is available on `develop` for local testing. The public viewer and `main` are T1-only. Prepare the T1 data as above or copy the T1 files from `gh-pages/data/` into `public/data/`. Place the Eve files `JHU_MNI_color_FA_rgb24.nii.gz` and `JHU_MNI_170_native.nii.gz` in `public/data/` and run the following commands.
 
 ```sh
 git clone --branch develop https://github.com/OishiLab/OpenMAP-D.git ../OpenMAP-D
