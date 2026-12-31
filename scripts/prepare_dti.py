@@ -13,12 +13,12 @@ from atlas_assets import region_rows, save_surface
 root = Path(__file__).resolve().parents[1]
 tables = Path(sys.argv[1]) / "level"
 data = root / "public/data"
-reference = nib.load(data / "eve.nii.gz")
-atlas = nib.load(data / "JHU_MNI_170_native.nii.gz")
-fa = nib.load(data / "JHU_MNI_color_FA_rgb24.nii.gz")
+from display import check_grid, save_pixels
+source = root / "source-data"
+atlas = nib.load(source / "JHU_MNI_170_native.nii.gz")
+fa = nib.load(source / "JHU_MNI_color_FA_rgb24.nii.gz")
 for image in (atlas, fa):
-    if image.shape != reference.shape or not np.allclose(image.affine, reference.affine):
-        raise ValueError("All three images must use the same Eve grid")
+    check_grid(image)
 if int(fa.header["datatype"]) != 128 or atlas.get_data_dtype() != np.uint8:
     raise ValueError("Expected interleaved RGB24 FA and a uint8 label volume")
 labels = np.asarray(atlas.dataobj)
@@ -37,7 +37,7 @@ def table(name):
 names = table("Level_ROI_Name.csv")
 numbers = table("Level_ROI_No.csv")
 # Reuse established display names only for identical codes, never T1 label IDs.
-shared = {r["code"]: r["name"] for level in json.loads((data / "atlas.json").read_text()).values()
+shared = {r["code"]: r["name"] for level in json.loads((data / "t1-regions.json").read_text()).values()
           for r in level["regions"]}
 terms = {
     "CerebellarGM": "cerebellar gray matter",
@@ -107,4 +107,6 @@ for kind in (1, 2):
         print(key, len(rows))
 tissue = np.array([False] + [r["Type1_Level1"] not in ("Ventricle", "CSF") for r in names])
 save_surface(tissue[labels], data / "dti-surface.bin")
-(data / "dti.json").write_text(json.dumps(meta, separators=(",", ":")))
+(data / "dti-regions.json").write_text(json.dumps(meta, separators=(",", ":")))
+save_pixels(data / "dti-color-fa.bin", np.asarray(fa.dataobj))
+save_pixels(data / "dti-labels.bin", labels)

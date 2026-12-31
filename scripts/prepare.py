@@ -1,6 +1,7 @@
 """Generate viewer assets from one OpenMAP-T1 V4 Eve export."""
 from pathlib import Path
-import csv, json, re, shutil, sys
+import csv, json, re, sys
+from display import check_grid, save_pixels
 import numpy as np
 import nibabel as nib
 from atlas_assets import region_rows, save_surface
@@ -61,7 +62,8 @@ def read(path):
     return np.asanyarray(im.dataobj)
 
 labels = read(base)
-read(mri)
+check_grid(ref)
+gray = np.clip(np.rint(read(mri).astype(np.float64) * 255 / 530), 0, 255)
 meta = {}
 for kind in (1,2):
     for level in range(1,6):
@@ -79,7 +81,7 @@ for kind in (1,2):
 # Render a smoothed parenchymal surface. Each vertex retains a real source voxel
 # for relabeling and picking, independent of the current atlas hierarchy.
 tissue = np.array([False]+[not r['Type1_Level2'].startswith(('Ventricle','Sulcus','Subarachnoid_Cisterns')) for r in names])
-save_surface(tissue[labels], out/'surface.bin')
-(out/'atlas.json').write_text(json.dumps(meta,separators=(',',':')))
-shutil.copyfile(mri,out/'eve.nii.gz')
-shutil.copyfile(base,out/'labels.nii.gz')
+save_surface(tissue[labels], out/'t1-surface.bin')
+(out/'t1-regions.json').write_text(json.dumps(meta,separators=(',',':')))
+save_pixels(out/'t1-grayscale.bin', gray.astype(np.uint8))
+save_pixels(out/'t1-labels.bin', labels.astype('<u2'))

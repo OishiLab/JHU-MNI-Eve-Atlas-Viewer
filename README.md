@@ -26,18 +26,18 @@ The T1 generator reads the following inputs under the specified OpenMAP-T1 folde
 - `output/V4/JHU_MNI_T1/parcellated/JHU_MNI_T1_Type{1,2}_Level{1..5}.nii.gz`
 - `level/Level_ROI_Name.csv`, `level/Level_ROI_No.csv` and `level/OpenMAP-T1_multilevel_lookup_table_dictionary.csv`
 
-The input must be on the Eve 181 × 217 × 181, 1 mm RAS grid. Generation validates all ten maps against Type 1 Level 5, then exports one map, the N4 image, a lookup table and a derived surface. Do not substitute a patient scan for this template.
+The input must be on the Eve 181 × 217 × 181, 1 mm RAS grid. Generation validates all ten maps against Type 1 Level 5, then exports one map, an 8-bit preview, a lookup table and a derived surface. Do not substitute a patient scan for this template.
 
 ## DTI data
 
-DTI is available on `develop` for local testing. The public viewer and `main` are T1-only. Prepare the T1 data as above or copy the T1 files from `gh-pages/data/` into `public/data/`. Place the Eve files `JHU_MNI_color_FA_rgb24.nii.gz` and `JHU_MNI_170_native.nii.gz` in `public/data/` and run the following commands.
+DTI is available on `develop` for local testing. The public viewer and `main` are T1-only. Prepare the T1 data as above or copy the T1 files from `gh-pages/data/` into `public/data/`. Place the Eve files `JHU_MNI_color_FA_rgb24.nii.gz` and `JHU_MNI_170_native.nii.gz` in `source-data/` and run the following commands.
 
 ```sh
 git clone --branch develop https://github.com/OishiLab/OpenMAP-D.git ../OpenMAP-D
 .venv/bin/python scripts/prepare_dti.py ../OpenMAP-D
 ```
 
-The DTI generator checks the affine and dimensions against the T1 template, validates the 170 native labels and cross-checks the two CSVs with the ten [OpenMAP-D level tables](https://github.com/OishiLab/OpenMAP-D/tree/a81699cc8c5ee79160dee2ac95bf7b62248dd763/level). It writes `dti.json` and `dti-surface.bin`. The original label codes are retained for searches. The descriptive names are viewer annotations.
+The DTI generator checks the affine and dimensions against the T1 template, validates the 170 native labels and cross-checks the two CSVs with the ten [OpenMAP-D level tables](https://github.com/OishiLab/OpenMAP-D/tree/a81699cc8c5ee79160dee2ac95bf7b62248dd763/level). It writes `dti-regions.json` and `dti-surface.bin`. The original label codes are retained for searches. The descriptive names are viewer annotations.
 
 ## Explore
 
@@ -54,7 +54,7 @@ The DTI generator checks the affine and dimensions against the T1 template, vali
 - Isolate keeps only the selected labels in color while you navigate. Clearing the selection keeps Isolate active. The slices show only the underlying T1 or color FA and the 3D view stays empty until you select another region or exit Isolate. The viewer extracts a separate contour per label, including deep structures and CSF. All contours share a single scale and coordinate frame. Switching levels remaps the original selected voxels, so overlapping selections at a coarser level can be separated again.
 - Keyboard shortcuts are listed in Guide. Intended for research and education.
 
-NiiVue NVImage reads NIfTI files and transforms coordinates. The slice renderer uses Canvas 2D. Three.js renders the smoothed surface and marching-cubes isolations. All dependencies and fonts are bundled locally.
+The browser reads gzip-compressed display bytes (.bin) without NIfTI headers. T1 uses 8-bit grayscale at the viewer window. Labels retain their IDs. Display data can still be downloaded and reconstructed. The slice renderer uses Canvas 2D. Three.js renders the smoothed surface and marching-cubes isolations. All dependencies and fonts are bundled locally.
 
 ## Verify and build
 
