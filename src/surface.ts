@@ -6,27 +6,23 @@ import type { Region } from './main'
 export function surface(
   canvas: HTMLCanvasElement,
   data: ArrayBuffer,
-  labels: Uint16Array | Uint8Array,
+  labels: Uint16Array,
   dims: number[],
   select: (index: number) => void,
 ) {
-  function readMesh(data: ArrayBuffer) {
-    const [n, f] = new Uint32Array(data, 0, 2)
-    const positions = new Float32Array(data, 8, n * 3).slice()
-    const shading = new Float32Array(data, 8 + n * 12, n)
-    const voxels = new Uint32Array(data, 8 + n * 16, n)
-    const faces = new Uint32Array(data, 8 + n * 20, f * 3)
-    const geometry = new T.BufferGeometry()
-    geometry.setAttribute('position', new T.BufferAttribute(positions, 3))
-    const colors = new T.BufferAttribute(new Float32Array(n * 3), 3)
-    geometry.setAttribute('color', colors)
-    geometry.setIndex(new T.BufferAttribute(faces, 1))
-    geometry.computeVertexNormals()
-    geometry.computeBoundingBox()
-    geometry.center()
-    return { geometry, colors, voxels, n, shading }
-  }
-  let { geometry, colors, voxels, n, shading } = readMesh(data)
+  const [n, f] = new Uint32Array(data, 0, 2)
+  const positions = new Float32Array(data, 8, n * 3)
+  const shading = new Float32Array(data, 8 + n * 12, n)
+  const voxels = new Uint32Array(data, 8 + n * 16, n)
+  const faces = new Uint32Array(data, 8 + n * 20, f * 3)
+  const geometry = new T.BufferGeometry()
+  geometry.setAttribute('position', new T.BufferAttribute(positions, 3))
+  const colors = new T.BufferAttribute(new Float32Array(n * 3), 3)
+  geometry.setAttribute('color', colors)
+  geometry.setIndex(new T.BufferAttribute(faces, 1))
+  geometry.computeVertexNormals()
+  geometry.computeBoundingBox()
+  geometry.center()
   const brain = new T.Mesh(
     geometry,
     new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide, roughness: 0.85 }),
@@ -176,14 +172,6 @@ export function surface(
   resize()
   return {
     update,
-    setSource(buffer: ArrayBuffer, volume: Uint8Array | Uint16Array) {
-      const mesh = readMesh(buffer)
-      geometry.dispose()
-      ;({ geometry, colors, voxels, n, shading } = mesh)
-      brain.geometry = geometry
-      labels = volume
-      last = ''
-    },
     reset() {
       controls.reset()
       draw()

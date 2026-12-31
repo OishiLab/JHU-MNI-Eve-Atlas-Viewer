@@ -108,15 +108,15 @@ const colors = [
   '70a5fe',
   'fb8a73',
 ]
-function palette(key: string, level: Level, dti: boolean) {
+function palette(key: string, level: Level) {
   return [
     [0, 0, 0],
     ...level.regions.map((r) => {
       let hex = colors[(r.id * 7 + Math.floor(r.id / 13) * 3) % colors.length]
-      if (key === 'Type1_Level5' && r.id === (dti ? 121 : 83)) hex = 'ffd352'
+      if (key === 'Type1_Level5' && r.id === 83) hex = 'ffd352'
       if (
-        /^(Sulcus|CSF|Ventricle|Subarachnoid|LVL_|IIIandIVventricle)/.test(r.code) ||
-        (!dti && key === 'Type1_Level5' && r.id >= 250 && r.id <= 269)
+        /^(Sulcus|CSF|Ventricle|Subarachnoid)/.test(r.code) ||
+        (key === 'Type1_Level5' && r.id >= 250 && r.id <= 269)
       )
         hex = ['7081ac', '769bcc', '8e94cf', '7f87bd'][r.id % 4]
       return hex.match(/../g)!.map((x) => parseInt(x, 16))
@@ -186,7 +186,7 @@ function swatch(color: number[]) {
   return el
 }
 async function start() {
-  const [mri, atlas, t1Levels, mesh]: [NVImage, NVImage, Record<string, Level>, ArrayBuffer] =
+  const [mri, atlas, levels, mesh]: [NVImage, NVImage, Record<string, Level>, ArrayBuffer] =
     await Promise.all([
       NVImage.loadFromUrl({ url: './data/eve.nii.gz' }),
       NVImage.loadFromUrl({ url: './data/labels.nii.gz' }),
@@ -194,22 +194,12 @@ async function start() {
       fetchData('surface.bin').then((r) => r.arrayBuffer()),
     ])
   // prepare.py verifies canonical 1 mm RAS orientation, shape and matching affines.
-  let labels: Uint16Array | Uint8Array = atlas.img as Uint16Array
+  const labels = atlas.img as Uint16Array
   const dims = Array.from(mri.hdr!.dims.slice(1, 4))
   const strides = [1, dims[0], dims[0] * dims[1]]
   if (!mri.matRAS || !labels || dims.join() !== '181,217,181' || labels.length !== mri.img?.length)
     throw Error('Unexpected atlas geometry')
   const intensity = Uint8ClampedArray.from(mri.img as Float32Array, (x) => (255 * x) / 530)
-  type Dataset = {
-    levels: Record<string, Level>
-    labels: Uint16Array | Uint8Array
-    mesh: ArrayBuffer
-    fa?: Uint8Array
-  }
-  const t1: Dataset = { levels: t1Levels, labels, mesh }
-  let diffusion: Dataset | undefined
-  let levels = t1Levels
-  let fa: Uint8Array | undefined
   let type = 1,
     level = 5,
     key = '',
@@ -223,7 +213,7 @@ async function start() {
   // Keep the original voxel anchors even if a coarser level merges several labels.
   const offsetOf = (voxel: number[]) => voxel.reduce((sum, x, i) => sum + x * strides[i], 0)
   const idAt = (offset: number) => current.lut[labels[offset]]
-  let anchors = new Set<number>()
+  const anchors = new Set<number>()
   let linked = false,
     multi = false,
     solo = false
@@ -249,7 +239,7 @@ async function start() {
     }
     if (multi || solo) anchors.add(offsetOf(target))
     overlay = true
-    alpha = alpha || (fa ? 0.24 : 0.62)
+    alpha = alpha || 0.62
     refresh(true)
   }
   let model: ReturnType<typeof surface> | undefined
@@ -296,7 +286,7 @@ async function start() {
     key = 'Type' + type + '_Level' + level
     const source = levels[key]
     current = displayLevel(source, linked)
-    rgb = palette(key, source, !!fa)
+    rgb = palette(key, source)
     for (const entry of current.entries.values()) {
       for (const m of entry.members) rgb[m.id] = rgb[entry.id]
     }
@@ -396,8 +386,7 @@ async function start() {
         let index = offset + (height - 1 - y) * strides[v] + (flip ? (width - 1) * strides[u] : 0)
         for (let x = 0; x < width; x++, index += step) {
           const id = lut[labels[index]]
-          const channel = index * 3
-          const m = fa ? Math.max(fa[channel], fa[channel + 1], fa[channel + 2]) : intensity[index],
+          const m = intensity[index],
             active = activeIds.has(id)
           const a = overlay && id && (!solo || active) ? alpha : 0
           const edge =
@@ -408,11 +397,9 @@ async function start() {
               lut[labels[index - strides[v]]] !== id ||
               lut[labels[index + strides[v]]] !== id)
           const mix = active && a ? Math.min(1, a * 1.28) : a
+          const base = m * (1 - mix)
           const shade = mix * (0.58 + m / 370)
-          for (let c = 0; c < 3; c++) {
-            const base = fa ? fa[channel + c] : m
-            pixels[k++] = edge ? 245 : base * (1 - mix) + rgb[id][c] * shade
-          }
+          for (let c = 0; c < 3; c++) pixels[k++] = edge ? 245 : base + rgb[id][c] * shade
           pixels[k++] = 255
         }
       }
@@ -604,7 +591,7 @@ async function start() {
       if (solo) anchors.add(offsetOf(point))
     }
     overlay = true
-    alpha = alpha || (fa ? 0.24 : 0.62)
+    alpha = alpha || 0.62
     refresh()
   }
   $('#cross').onclick = () => {
@@ -613,7 +600,7 @@ async function start() {
   }
   $('#overlay').onclick = () => {
     overlay = !overlay
-    alpha = alpha || (fa ? 0.24 : 0.62)
+    alpha = alpha || 0.62
     refresh()
   }
   slider.oninput = () => {
@@ -635,98 +622,6 @@ async function start() {
       search.blur()
     }
   }
-  // Both modalities share the same RAS grid. Keep the cursor and camera, but
-  // never reinterpret a T1 selection or an opacity setting as a DTI one.
-  const choices = Array.from(document.querySelectorAll<HTMLButtonElement>('#modality button'))
-  const notice = $('#load-mode')
-  const remember = () => ({ anchors, solo, multi, alpha, overlay, query: search.value })
-  const saved = new Map<Dataset, ReturnType<typeof remember>>()
-  async function loadDiffusion(): Promise<Dataset> {
-    const [color, native, table, buffer] = await Promise.all([
-      NVImage.loadFromUrl({ url: './data/JHU_MNI_color_FA_rgb24.nii.gz' }),
-      NVImage.loadFromUrl({ url: './data/JHU_MNI_170_native.nii.gz' }),
-      fetchData('dti.json').then((r) => r.json() as Promise<Record<string, Level>>),
-      fetchData('dti-surface.bin').then((r) => r.arrayBuffer()),
-    ])
-    for (const image of [color, native]) {
-      if (
-        !image.hdr ||
-        Array.from(image.hdr.dims.slice(1, 4)).join() !== dims.join() ||
-        !image.matRAS ||
-        !Array.from(image.matRAS).every((v, i) => Math.abs(v - mri.matRAS![i]) < 1e-4)
-      )
-        throw Error('DTI grid does not match T1')
-    }
-    if (
-      !(color.img instanceof Uint8Array) ||
-      color.img.length !== 3 * intensity.length ||
-      !(native.img instanceof Uint8Array) ||
-      native.img.length !== intensity.length ||
-      table.Type1_Level5.regions.length !== 170
-    )
-      throw Error('Unexpected DTI data format')
-    return { fa: color.img, labels: native.img, levels: table, mesh: buffer }
-  }
-  function displaySource() {
-    press(choices[0], !fa)
-    press(choices[1], !!fa)
-    $('#source').textContent = fa ? 'OpenMAP-D' : 'OpenMAP-T1'
-    for (const [selector, term] of [
-      ['footer small span:first-child', fa ? 'dtiVersion' : 'version'],
-      ['#guide [data-text="types"], #guide [data-text="dtiTypes"]', fa ? 'dtiTypes' : 'types'],
-    ] as const) {
-      const el = $(selector)
-      el.dataset.text = term
-      el.textContent = t(term)
-    }
-    // OpenMAP-D has no published citation in the supplied release.
-    $('nav [data-label="paper"]').hidden = !!fa
-    $('#cite').hidden = !!fa
-    const github = $<HTMLAnchorElement>('nav [aria-label="GitHub"]')
-    github.href = fa
-      ? 'https://github.com/OishiLab/OpenMAP-D/tree/develop'
-      : 'https://github.com/OishiLab/OpenMAP-T1'
-    github.querySelector('span')!.textContent = fa ? 'OpenMAP-D' : 'GitHub'
-    document.title = 'JHU-MNI Eve Atlas Viewer · ' + $('#source').textContent
-  }
-  async function switchMode(useDTI: boolean) {
-    notice.hidden = true
-    if (useDTI === !!fa) return
-    if (useDTI && !diffusion) {
-      notice.hidden = false
-      notice.dataset.text = 'loadingDTI'
-      notice.textContent = t('loadingDTI')
-      choices.forEach((b) => (b.disabled = true))
-      try {
-        diffusion = await loadDiffusion()
-        notice.hidden = true
-      } catch (e) {
-        console.error(e)
-        notice.dataset.text = 'failedDTI'
-        notice.textContent = t('failedDTI')
-        return
-      } finally {
-        choices.forEach((b) => (b.disabled = false))
-      }
-    }
-    const next = useDTI ? diffusion! : t1
-    saved.set(fa ? diffusion! : t1, remember())
-    const state = saved.get(next)
-    model?.setSource(next.mesh, next.labels)
-    ;({ fa, labels, levels } = next)
-    anchors = state?.anchors ?? new Set<number>()
-    multi = state?.multi ?? false
-    solo = state?.solo ?? false
-    alpha = state?.alpha ?? (fa ? 0.24 : 0.62)
-    overlay = state?.overlay ?? true
-    search.value = state?.query ?? ''
-    displaySource()
-    changeLevel()
-  }
-  choices.forEach((button, i) => {
-    button.disabled = false
-    button.onclick = () => switchMode(i === 1)
-  })
   function reset() {
     linked = false
     anchors.clear()
@@ -736,10 +631,10 @@ async function start() {
     search.value = ''
     type = 1
     level = 5
-    alpha = fa ? 0.24 : 0.62
+    alpha = 0.62
     overlay = true
     cross = true
-    point = levels.Type1_Level5.regions[fa ? 120 : 82].point!.slice()
+    point = levels.Type1_Level5.regions[82].point!.slice()
     model?.reset()
     changeLevel()
   }

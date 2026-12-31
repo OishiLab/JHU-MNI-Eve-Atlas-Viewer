@@ -1,27 +1,5 @@
 export type Language = 'en' | 'ja' | 'zh'
 const strings = {
-  modality: ['Image modality', '画像の種類', '影像类型'],
-  modalityHelp: [
-    'Switch between T1 and DTI (color FA) at the same coordinates. DTI uses OpenMAP-D labels. Use the eye button to view the original image.',
-    'T1 と DTI（カラーFA）は同じ座標で切り替わります。DTI の領域は OpenMAP-D の定義です。目のボタンで元画像を確認できます。',
-    '可在相同坐标切换 T1 和 DTI（彩色 FA）。DTI 使用 OpenMAP-D 分区。点击眼睛图标查看原图。',
-  ],
-  loadingDTI: ['Loading DTI…', 'DTI を読み込み中…', '正在加载 DTI…'],
-  failedDTI: [
-    'DTI unavailable. Select DTI to retry.',
-    'DTI を読み込めません。DTI を押すと再試行します。',
-    '无法加载 DTI，点击 DTI 重试。',
-  ],
-  dtiVersion: [
-    'Color FA · OpenMAP-D region definitions',
-    'カラーFA · OpenMAP-D の領域定義',
-    '彩色 FA · OpenMAP-D 区域定义',
-  ],
-  dtiTypes: [
-    'In DTI, Type 1 has 170 regions and Type 2 has 156 at Level 5. Levels 1–4 share the same definitions.',
-    'DTI のレベル5はタイプ1が170領域、タイプ2が156領域です。レベル1〜4は共通です。',
-    'DTI 的第5级包含170个区域（类型1）或156个区域（类型2）。第1至4级采用相同定义。',
-  ],
   translation: [
     'English is the official version. GPT translated the Japanese and Chinese versions.',
     '正式版は英語です。日本語版と中国語版はGPTによる翻訳です。',

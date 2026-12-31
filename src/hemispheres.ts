@@ -4,11 +4,6 @@ import { regionName } from './regions'
 export type Level = { lut: number[]; regions: Region[] }
 export type Entry = Pick<Region, 'name' | 'id' | 'code'> & { members: Region[] }
 
-// OpenMAP-D uses both _L/_R and spelled-out suffixes, including OpticTractRigh.
-function stem(code: string) {
-  return code.replace(/_[LR](?=_|$)|(?:Left|left|Right|Righ)$/, '')
-}
-
 // Only collapse matching anatomical names with matching side codes. The original
 // IDs remain available for searching, selecting a voxel and drawing native meshes.
 export function displayLevel(source: Level, linked: boolean) {
@@ -20,7 +15,8 @@ export function displayLevel(source: Level, linked: boolean) {
       if (!left.name.startsWith('Left ')) continue
       const base = left.name.slice(5)
       const right = byName.get('Right ' + base)
-      if (!right || stem(left.code) !== stem(right.code)) continue
+      const side = /_L(?=_|$)/
+      if (!right || !side.test(left.code) || left.code.replace(side, '_R') !== right.code) continue
       representative.set(right.id, left.id)
     }
   }
@@ -31,7 +27,7 @@ export function displayLevel(source: Level, linked: boolean) {
       const base = r.name.slice(5)
       entries.set(r.id, {
         id: r.id,
-        code: stem(r.code).replace(/-$/, ''),
+        code: r.code.replace(/_L(?=_|$)/, ''),
         name: base[0].toUpperCase() + base.slice(1),
         members: [r, right],
       })

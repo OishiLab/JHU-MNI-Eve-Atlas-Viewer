@@ -4,7 +4,7 @@
 
 English is the official version. GPT translated the Japanese and Chinese versions.
 
-A static explorer for the JHU-MNI Eve template with OpenMAP-T1 and OpenMAP-D segmentations. Runs entirely in the browser. A local HTTP server serves the static files. No server-side processing, tracking, or upload API is needed.
+A static explorer for the JHU_MNI_T1 template segmented with OpenMAP-T1. Runs entirely in the browser. A local HTTP server serves the static files. No server-side processing, tracking, or upload API is needed.
 
 ## Run locally
 
@@ -20,7 +20,7 @@ uv pip install --python .venv/bin/python -r scripts/requirements.txt
 npm run dev
 ```
 
-The T1 generator reads the following inputs under the specified OpenMAP-T1 folder.
+The generator reads only the following inputs under the specified OpenMAP-T1 folder:
 
 - `output/V4/JHU_MNI_T1/original/JHU_MNI_T1_N4.nii.gz`
 - `output/V4/JHU_MNI_T1/parcellated/JHU_MNI_T1_Type{1,2}_Level{1..5}.nii.gz`
@@ -28,30 +28,19 @@ The T1 generator reads the following inputs under the specified OpenMAP-T1 folde
 
 The input must be on the Eve 181 × 217 × 181, 1 mm RAS grid. Generation validates all ten maps against Type 1 Level 5, then exports one map, the N4 image, a lookup table and a derived surface. Do not substitute a patient scan for this template.
 
-## DTI data
-
-For an existing deployment, copy the contents of the `data/` directory from the `gh-pages` branch into `public/data/`. To rebuild from source, first run the T1 generator above, then place the Eve files `JHU_MNI_color_FA_rgb24.nii.gz` and `JHU_MNI_170_native.nii.gz` in `public/data/` and run the following commands.
-
-```sh
-git clone --branch develop https://github.com/OishiLab/OpenMAP-D.git ../OpenMAP-D
-.venv/bin/python scripts/prepare_dti.py ../OpenMAP-D
-```
-
-The DTI generator checks the affine and dimensions against the T1 template, validates the 170 native labels and cross-checks the two CSVs with the ten [OpenMAP-D level tables](https://github.com/OishiLab/OpenMAP-D/tree/a81699cc8c5ee79160dee2ac95bf7b62248dd763/level). It writes `dti.json` and `dti-surface.bin`. The original label codes are retained for searches. The descriptive names are viewer annotations.
-
 ## Explore
 
-- Switch between T1 and DTI without moving the slices. Color FA, native labels and the DTI surface load on first use. Each modality remembers its own opacity, selection and search during the session. Toggle the eye icon to view the underlying image.
+The region definitions correspond to OpenMAP-T1 V4 and later.
 
 - Choose English, 日本語 or 中文 (Simplified Chinese) in the header. The viewer opens in English and remembers your choice locally. Search region names in any of the three languages. Hover over a result for its original English name, code and label ID.
 - Axial and coronal views use radiological orientation. The subject’s left (L) appears on screen right, and the subject’s right (R) appears on screen left. Sagittal views show anterior (A) on screen left. The underlying RAS coordinates are unchanged.
 - Click or drag on a slice to change position, scroll to step through slices, or expand a tile. On small screens and touch devices, drag the slider under each slice or tap − / + for one-slice steps. Coordinates are derived from the template affine.
-- Switch type and level without moving the crosshairs. In OpenMAP-T1 V4 and later, Type 1 distinguishes cortical gray and white matter. Type 2 combines them. OpenMAP-D has 170 regions for Type 1 and 156 for Type 2 at Level 5. Levels 1–4 share the same definitions across both DTI types. Level 5 is the most detailed.
+- Switch type and level without moving the crosshairs. Type 1 distinguishes cortical gray and white matter. Type 2 combines them. Level 5 is the most detailed.
 - Search by code, region name or ID. The list includes all defined labels, with absent regions disabled. Center moves to an interior voxel, which may differ from the centroid.
 - Rotate the 3D surface by dragging. Scroll to zoom. Picking uses the nearest vertex of the hit triangle and its associated parenchyma voxel. This smoothed mesh is illustrative. Refer to the slices for voxel boundaries.
 - Merge L/R combines corresponding regions into a single list entry with a shared color in slices and 3D. You can search by either original label ID, code or name. A dash indicates that side is missing in the template. Unpaired structures remain unchanged. Switching back restores the original voxel selections.
 - Multi-select starts with the current region. Adding or removing regions keeps all three slices and the crosshairs in place. Pick additional rows across searches or click the 3D brain before isolation. Click a checked row or the × beside a selected name to remove it. Click a selected name to jump to it.
-- Isolate keeps only the selected labels in color while you navigate. Clearing the selection keeps Isolate active. The slices show only the underlying T1 or color FA and the 3D view stays empty until you select another region or exit Isolate. The viewer extracts a separate contour per label, including deep structures and CSF. All contours share a single scale and coordinate frame. Switching levels remaps the original selected voxels, so overlapping selections at a coarser level can be separated again.
+- Isolate keeps only the selected labels in color while you navigate. Clearing the selection keeps Isolate active. The slices stay grayscale and the 3D view stays empty until you select another region or exit Isolate. The viewer extracts a separate contour per label, including deep structures and CSF. All contours share a single scale and coordinate frame. Switching levels remaps the original selected voxels, so overlapping selections at a coarser level can be separated again.
 - Keyboard shortcuts are listed in Guide. Intended for research and education.
 
 NiiVue NVImage reads NIfTI files and transforms coordinates. The slice renderer uses Canvas 2D. Three.js renders the smoothed surface and marching-cubes isolations. All dependencies and fonts are bundled locally.
@@ -60,7 +49,7 @@ NiiVue NVImage reads NIfTI files and transforms coordinates. The slice renderer 
 
 Run `node scripts/check.mjs` with Google Chrome installed and the dev server running. Override the address using the `URL` environment variable. Run `npm run build` for the static site in `dist/` and `npm run preview` to preview it. Relative URLs support the GitHub Pages project path `/JHU-MNI-Eve-Atlas-Viewer/`.
 
-**Distribution** — The main branch excludes `public/data/` and `dist/`. GitHub Pages serves the built site, including downloadable images, labels and derived surfaces, from the root of `gh-pages`.
+**Distribution:** `public/data/` and `dist/` are excluded from Git. The built site contains downloadable image, label and derived data. Before publishing, confirm redistribution rights for the template, segmentation, atlas tables and derived surfaces. After clearance, the contents of `dist/` can be uploaded as a GitHub Pages artifact. A checkout without local assets cannot generate the site on its own.
 
 ## References
 
