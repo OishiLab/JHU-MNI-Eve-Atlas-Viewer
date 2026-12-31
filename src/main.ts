@@ -2,7 +2,7 @@ import './style.css'
 import { displayLevel, labelIds, matchEntry, type Level, type Entry } from './hemispheres'
 import { language, localize, remember, t, type Language, type Key } from './language'
 import { regionName } from './regions'
-import { NVImage } from '@niivue/niivue'
+
 import {
   createElement,
   CircleHelp,
@@ -80,7 +80,8 @@ for (const [button, id] of [
   dialog.onclick = (e) => {
     if (e.target !== dialog) return
     const b = dialog.getBoundingClientRect()
-    if (e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom) dialog.close()
+    if (e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom)
+      dialog.close()
   }
 }
 const colors = [
@@ -123,9 +124,23 @@ function palette(key: string, level: Level) {
     }),
   ]
 }
+// Fixed Eve grid validated by the export scripts. X is the fastest axis.
+const dims = [181, 217, 181]
+const center = [90, 108, 90]
+async function pixels(file: string, channels = 1) {
+  const response = await fetchData(file)
+  if (!response.body) throw Error('Missing ' + file)
+  const bytes = new Uint8Array(
+    await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(),
+  )
+  if (bytes.length !== 181 * 217 * 181 * channels) throw Error('Unexpected size: ' + file)
+  return bytes
+}
+
 async function fetchData(file: string) {
   const res = await fetch('./data/' + file)
-  if (!res.ok || res.headers.get('content-type')?.includes('text/html')) throw Error('Missing ' + file)
+  if (!res.ok || res.headers.get('content-type')?.includes('text/html'))
+    throw Error('Missing ' + file)
   return res
 }
 const planes: { name: Key; dot: string; axes: number[]; orient: string }[] = [
@@ -142,8 +157,12 @@ function updateTileLabel(tile: HTMLElement, i: number) {
   const bar = tile.querySelector('.slice-controls')
   if (bar) {
     bar.querySelector('input')!.setAttribute('aria-label', name + ' · ' + t('sliceNumber'))
-    bar.querySelector('button:first-child')!.setAttribute('aria-label', name + ' · ' + t('previousSlice'))
-    bar.querySelector('button:last-child')!.setAttribute('aria-label', name + ' · ' + t('nextSlice'))
+    bar
+      .querySelector('button:first-child')!
+      .setAttribute('aria-label', name + ' · ' + t('previousSlice'))
+    bar
+      .querySelector('button:last-child')!
+      .setAttribute('aria-label', name + ' · ' + t('nextSlice'))
   }
   const expand = tile.querySelector<HTMLButtonElement>('button.icon')!
   expand.title = tile.classList.contains('big') ? t('restore') : t('expand') + ' ' + name
@@ -186,20 +205,14 @@ function swatch(color: number[]) {
   return el
 }
 async function start() {
-  const [mri, atlas, levels, mesh]: [NVImage, NVImage, Record<string, Level>, ArrayBuffer] =
-    await Promise.all([
-      NVImage.loadFromUrl({ url: './data/eve.nii.gz' }),
-      NVImage.loadFromUrl({ url: './data/labels.nii.gz' }),
-      fetchData('atlas.json').then((r) => r.json()),
-      fetchData('surface.bin').then((r) => r.arrayBuffer()),
-    ])
-  // prepare.py verifies canonical 1 mm RAS orientation, shape and matching affines.
-  const labels = atlas.img as Uint16Array
-  const dims = Array.from(mri.hdr!.dims.slice(1, 4))
+  const [intensity, initialLabels, levels, mesh] = await Promise.all([
+    pixels('t1-grayscale.bin'),
+    pixels('t1-labels.bin', 2).then((bytes) => new Uint16Array(bytes.buffer)),
+    fetchData('t1-regions.json').then((r) => r.json() as Promise<Record<string, Level>>),
+    fetchData('t1-surface.bin').then((r) => r.arrayBuffer()),
+  ])
+  const labels = initialLabels
   const strides = [1, dims[0], dims[0] * dims[1]]
-  if (!mri.matRAS || !labels || dims.join() !== '181,217,181' || labels.length !== mri.img?.length)
-    throw Error('Unexpected atlas geometry')
-  const intensity = Uint8ClampedArray.from(mri.img as Float32Array, (x) => (255 * x) / 530)
   let type = 1,
     level = 5,
     key = '',
@@ -315,7 +328,14 @@ async function start() {
       row.title = r.members
         .map(
           (m) =>
-            m.name + ' · ' + m.code + ' · ' + t('label') + ' ' + m.id + (m.point ? '' : ' · ' + t('absent')),
+            m.name +
+            ' · ' +
+            m.code +
+            ' · ' +
+            t('label') +
+            ' ' +
+            m.id +
+            (m.point ? '' : ' · ' + t('absent')),
         )
         .join('\n')
       const id = document.createElement('small')
@@ -518,7 +538,7 @@ async function start() {
       renderGroup(regions)
       selectionTag = tag
     }
-    const mm = mri.vox2mm(point, mri.matRAS!)
+    const mm = point.map((v, i) => v - center[i])
     $('#xyz').innerHTML = Array.from(mm)
       .map((value, i) => '<em>' + 'XYZ'[i] + '</em> ' + Math.round(value))
       .join('  ')
@@ -527,7 +547,9 @@ async function start() {
         ? t(solo ? 'isolated' : 'chosen') + ' · ' + regions.length
         : t('choose')
     } else {
-      $('#current').textContent = region ? regionName(region.name, language) : t(solo ? 'choose' : 'outside')
+      $('#current').textContent = region
+        ? regionName(region.name, language)
+        : t(solo ? 'choose' : 'outside')
       $('#properties').replaceChildren()
       if (region) {
         $('#current').prepend(swatch(rgb[id]))
@@ -557,7 +579,14 @@ async function start() {
     }
     renders.forEach((draw) => draw())
     const meshes = regions.flatMap((r) => r.members.filter((m) => m.point))
-    model?.update(levels[key].lut, rgb, meshes, solo, overlay ? alpha : 0, linked ? key + '-paired' : key)
+    model?.update(
+      levels[key].lut,
+      rgb,
+      meshes,
+      solo,
+      overlay ? alpha : 0,
+      linked ? key + '-paired' : key,
+    )
   }
   $('#center').onclick = () => {
     if (region) {
@@ -612,7 +641,9 @@ async function start() {
   search.onkeydown = (e) => {
     if (e.isComposing) return
     if (e.key === 'Enter') {
-      const matches = Array.from(list.querySelectorAll<HTMLButtonElement>('.row:not([hidden]):enabled'))
+      const matches = Array.from(
+        list.querySelectorAll<HTMLButtonElement>('.row:not([hidden]):enabled'),
+      )
       matches.sort((a, b) => Number(a.style.order) - Number(b.style.order))[0]?.click()
     }
     if (e.key === 'Escape') {
@@ -656,7 +687,9 @@ async function start() {
       search.select()
     }
     if (e.key === 'Escape') $('.big button.icon')?.click()
-    const action = ({ r: 'reset', o: 'overlay', c: 'cross' } as Record<string, string>)[e.key.toLowerCase()]
+    const action = ({ r: 'reset', o: 'overlay', c: 'cross' } as Record<string, string>)[
+      e.key.toLowerCase()
+    ]
     if (action) $('#' + action).click()
   })
   renderLanguage = changeLevel

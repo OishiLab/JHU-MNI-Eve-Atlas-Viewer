@@ -4,3 +4,6 @@ dist/
 public/data/
 .DS_Store
 *.log
+
+/source-data/
+__pycache__/

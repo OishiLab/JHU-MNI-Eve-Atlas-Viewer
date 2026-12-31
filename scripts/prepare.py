@@ -1,6 +1,7 @@
 """Generate private viewer assets from one OpenMAP-T1 V4 Eve export."""
 from pathlib import Path
-import csv, json, re, shutil, sys
+import csv, json, re, sys
+from display import check_grid, save_pixels
 import numpy as np
 import nibabel as nib
 from scipy import ndimage as ndi
@@ -63,7 +64,8 @@ def read(path):
     return np.asanyarray(im.dataobj)
 
 labels = read(base)
-read(mri)
+check_grid(ref)
+gray = np.clip(np.rint(read(mri).astype(np.float64) * 255 / 530), 0, 255)
 meta = {}
 for kind in (1,2):
     for level in range(1,6):
@@ -106,9 +108,9 @@ idx = ndi.distance_transform_edt(~mask,return_distances=False,return_indices=Tru
 xyz = idx[:,*np.rint(v).astype(int).T]
 offset = np.ravel_multi_index(xyz,ref.shape,order='F').astype('<u4')
 assert mask[tuple(xyz)].all()
-with (out/'surface.bin').open('wb') as file:
+with (out/'t1-surface.bin').open('wb') as file:
     for buf in (np.array([len(v),len(f)],'<u4'),v,shade,offset,f.astype('<u4')):
         buf.tofile(file)
-(out/'atlas.json').write_text(json.dumps(meta,separators=(',',':')))
-shutil.copyfile(mri,out/'eve.nii.gz')
-shutil.copyfile(base,out/'labels.nii.gz')
+(out/'t1-regions.json').write_text(json.dumps(meta,separators=(',',':')))
+save_pixels(out/'t1-grayscale.bin', gray.astype(np.uint8))
+save_pixels(out/'t1-labels.bin', labels.astype('<u2'))
